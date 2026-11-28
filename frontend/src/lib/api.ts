@@ -137,13 +137,27 @@ export const api = {
       update_available: boolean;
       current_version: string;
       latest_version: string;
+      delta_available?: boolean;
+      delta_bytes?: number;
+      full_bytes?: number;
+      saved_pct?: number;
       setup_url: string;
+      delta_manifest_url?: string;
+      delta_qpkg_url?: string;
+      delta_manifest_sha256?: string;
       release_url: string;
     }>("/api/update/check", {}),
-  installUpdate: (setup_url: string, release_url: string) =>
-    post<{ ok: boolean; launched?: boolean; message?: string }>("/api/update/install", {
-      setup_url,
-      release_url,
-    }),
+  installUpdate: (payload: {
+    setup_url: string;
+    release_url: string;
+    delta_manifest_url?: string;
+    delta_qpkg_url?: string;
+    delta_manifest_sha256?: string;
+    latest_version?: string;
+  }) =>
+    post<{ ok: boolean; method?: string; restart_required?: boolean; launched?: boolean; message_ar?: string; message_en?: string }>(
+      "/api/update/install",
+      payload,
+    ),
   quit: () => post<{ ok: boolean }>("/api/quit", {}),
 };

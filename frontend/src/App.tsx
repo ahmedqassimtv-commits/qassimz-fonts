@@ -62,6 +62,11 @@ export default function App() {
     latest_version: string;
     setup_url: string;
     release_url: string;
+    delta_manifest_url?: string;
+    delta_qpkg_url?: string;
+    delta_manifest_sha256?: string;
+    delta_bytes?: number;
+    saved_pct?: number;
   } | null>(null);
   const [updatingApp, setUpdatingApp] = useState(false);
 
@@ -75,6 +80,11 @@ export default function App() {
             latest_version: res.latest_version,
             setup_url: res.setup_url,
             release_url: res.release_url,
+            delta_manifest_url: res.delta_manifest_url,
+            delta_qpkg_url: res.delta_qpkg_url,
+            delta_manifest_sha256: res.delta_manifest_sha256,
+            delta_bytes: res.delta_bytes,
+            saved_pct: res.saved_pct,
           });
         }
       })
@@ -398,8 +408,16 @@ export default function App() {
             >
               <span>
                 {lang === "ar"
-                  ? `تحديث جديد متاح (v${updateInfo.latest_version}) — يمكنك التحديث مباشرة الآن`
-                  : `New update available (v${updateInfo.latest_version}) — update directly now`}
+                  ? `تحديث ذكي متاح (v${updateInfo.latest_version}${
+                      updateInfo.delta_bytes && updateInfo.delta_bytes > 0
+                        ? ` · ${Math.max(1, Math.round(updateInfo.delta_bytes / 1024))} KB فقط — توفير ${Math.round(updateInfo.saved_pct || 0)}%`
+                        : ""
+                    })`
+                  : `Smart Delta Update available (v${updateInfo.latest_version}${
+                      updateInfo.delta_bytes && updateInfo.delta_bytes > 0
+                        ? ` · ${Math.max(1, Math.round(updateInfo.delta_bytes / 1024))} KB only — ${Math.round(updateInfo.saved_pct || 0)}% saved`
+                        : ""
+                    })`}
               </span>
               <div className="flex items-center gap-2">
                 <button
@@ -408,7 +426,16 @@ export default function App() {
                   onClick={async () => {
                     setUpdatingApp(true);
                     try {
-                      await api.installUpdate(updateInfo.setup_url, updateInfo.release_url);
+                      const res = await api.installUpdate(updateInfo);
+                      if (res.ok && res.restart_required) {
+                        toast(
+                          "success",
+                          lang === "ar"
+                            ? res.message_ar || "تم التحديث الذكي! أعد تشغيل البرنامج."
+                            : res.message_en || "Delta update applied! Restart app.",
+                        );
+                        setUpdateInfo(null);
+                      }
                     } finally {
                       setUpdatingApp(false);
                     }

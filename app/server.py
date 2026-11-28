@@ -445,6 +445,10 @@ class QZRequestHandler(BaseHTTPRequestHandler):
             self._json(download_and_launch_update(
                 str(payload.get("setup_url") or ""),
                 str(payload.get("release_url") or ""),
+                delta_manifest_url=str(payload.get("delta_manifest_url") or ""),
+                delta_qpkg_url=str(payload.get("delta_qpkg_url") or ""),
+                delta_manifest_sha256=str(payload.get("delta_manifest_sha256") or ""),
+                latest_version=str(payload.get("latest_version") or ""),
             ))
         elif path == "/api/quit":
             self._json({"ok": True})
