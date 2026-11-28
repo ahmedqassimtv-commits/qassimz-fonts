@@ -1,0 +1,334 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  /* Arabic must never be stretched or sliced by tracking utilities. */
+  [dir="rtl"] * {
+    letter-spacing: 0 !important;
+  }
+
+  [dir="rtl"] body,
+  [dir="rtl"] input,
+  [dir="rtl"] button {
+    font-family: var(--font-ar-stack);
+  }
+
+  body {
+    margin: 0;
+    background: var(--app-bg);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    line-height: 1.5;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "ss01" on, "cv05" on;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  input,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--line-strong);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--muted);
+    background-clip: content-box;
+  }
+}
+
+/* ---------- window chrome ---------- */
+.qz-drag {
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+
+.qz-nodrag,
+.qz-drag button,
+.qz-drag input,
+.qz-drag a {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.qz-glass {
+  background: var(--glass);
+  backdrop-filter: blur(28px) saturate(130%);
+  -webkit-backdrop-filter: blur(28px) saturate(130%);
+}
+
+.qz-hairline {
+  border: 1px solid var(--line);
+}
+
+/* ---------- type helpers ---------- */
+.qz-kbd {
+  font-family: var(--font-code);
+  font-size: 10px;
+  line-height: 1;
+  padding: 4px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+.qz-label {
+  font-size: 9.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ---------- controls ---------- */
+.qz-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 27px;
+  padding: 0 11px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  letter-spacing: 0.01em;
+  transition: color 140ms ease, background 140ms ease, border-color 140ms ease;
+  white-space: nowrap;
+}
+
+.qz-chip:hover {
+  color: var(--ink);
+  background: var(--row-hover);
+}
+
+.qz-chip[data-active="true"] {
+  color: var(--ink);
+  border-color: var(--line-strong);
+  background: var(--chip);
+}
+
+.qz-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease, opacity 140ms ease;
+}
+
+.qz-btn:hover {
+  border-color: var(--line-strong);
+  background: var(--row-hover);
+}
+
+.qz-btn[data-variant="primary"] {
+  background: var(--btn-primary-bg);
+  border-color: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  font-weight: 600;
+}
+
+.qz-btn[data-variant="primary"]:hover {
+  opacity: 0.88;
+}
+
+.qz-btn[data-variant="ghost"] {
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.qz-btn[data-variant="ghost"]:hover {
+  color: var(--ink);
+  background: var(--row-hover);
+}
+
+.qz-btn[data-variant="outline"] {
+  border-color: var(--line-strong);
+  background: transparent;
+}
+
+.qz-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.qz-input {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--ink);
+}
+
+.qz-input::placeholder {
+  color: var(--muted);
+}
+
+.qz-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  outline: none;
+}
+
+.qz-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 2px solid var(--app-bg);
+  box-shadow: 0 0 0 1px var(--line-strong);
+  cursor: pointer;
+}
+
+.qz-range:hover::-webkit-slider-thumb {
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* ---------- font rows & cards ---------- */
+.qz-row {
+  position: relative;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.qz-row:hover {
+  background: var(--row-hover);
+  border-color: var(--line);
+}
+
+.qz-card {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.qz-card:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.qz-specimen {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: 0;
+  line-height: 1.65;
+  padding-bottom: 2px;
+}
+
+.qz-specimen-wrap {
+  overflow: hidden;
+  letter-spacing: 0;
+  line-height: 1.65;
+}
+
+.qz-scroll-fade {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 16px), transparent 100%);
+}
+
+/* ---------- overlays ---------- */
+.qz-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(6, 6, 8, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+[data-theme="light"] .qz-overlay {
+  background: rgba(40, 38, 32, 0.28);
+}
+
+.qz-sheet {
+  background: var(--surface);
+  border-inline-start: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.qz-menu {
+  position: absolute;
+  z-index: 50;
+  min-width: 200px;
+  padding: 5px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.qz-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--ink);
+  text-align: start;
+}
+
+.qz-menu-item:hover {
+  background: var(--row-hover);
+}
+
+.qz-divider {
+  height: 1px;
+  background: var(--line);
+  margin: 4px 6px;
+}

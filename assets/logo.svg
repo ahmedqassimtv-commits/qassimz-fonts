@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="ccBase" x1="12%" y1="6%" x2="88%" y2="96%">
+      <stop offset="0%" stop-color="#3A2400"/>
+      <stop offset="100%" stop-color="#221400"/>
+    </linearGradient>
+    <radialGradient id="ccAmbient" cx="78%" cy="86%" r="68%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#221400" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glassSheen" x1="0%" y1="0%" x2="60%" y2="60%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.12"/>
+      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.02"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="glassRim" x1="8%" y1="4%" x2="92%" y2="96%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32"/>
+      <stop offset="38%" stop-color="#F59E0B" stop-opacity="0.18"/>
+      <stop offset="75%" stop-color="#FFFFFF" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.22"/>
+    </linearGradient>
+    <linearGradient id="glyphInk" x1="0%" y1="8%" x2="0%" y2="96%">
+      <stop offset="0%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <clipPath id="adobeSquircle">
+      <rect x="24" y="24" width="976" height="976" rx="218"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#adobeSquircle)">
+    <rect x="24" y="24" width="976" height="976" fill="url(#ccBase)"/>
+    <rect x="24" y="24" width="976" height="976" fill="url(#ccAmbient)"/>
+    <rect x="24" y="24" width="976" height="976" fill="url(#glassSheen)"/>
+    <rect x="26.5" y="26.5" width="971" height="971" rx="215.5"
+          fill="none" stroke="url(#glassRim)" stroke-width="5"/>
+  </g>
+
+  <g fill="#000000" fill-opacity="0.30" transform="translate(0, 7)">
+    <path d="M188 1493H1227V1202H573V924H1188V633H573V0H188Z" transform="translate(308.23,733.00) scale(0.28801,-0.28801)"/>
+  </g>
+  <g fill="url(#glyphInk)">
+    <path d="M188 1493H1227V1202H573V924H1188V633H573V0H188Z" transform="translate(308.23,733.00) scale(0.28801,-0.28801)"/>
+  </g>
+</svg>

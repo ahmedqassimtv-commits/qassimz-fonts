@@ -1,0 +1,473 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LazyMotion, MotionConfig, domAnimation } from "motion/react";
+import { Cloud, FolderHeart, SearchX, Type } from "lucide-react";
+import { api, ApiError } from "./lib/api";
+import { strings } from "./lib/i18n";
+import type { Filter, FontRecord, Lang, ScanStats, Settings, Tab, Theme, ToastMessage } from "./lib/types";
+import { Titlebar } from "./components/Titlebar";
+import { SpecimenControlDock } from "./components/SpecimenControlDock";
+import type { ViewMode } from "./components/SpecimenControlDock";
+import { VirtualFontList } from "./components/VirtualFontList";
+import { PreviewDrawer } from "./components/PreviewDrawer";
+import { CommandPalette } from "./components/CommandPalette";
+import { Toasts } from "./components/Toasts";
+import { EmptyState } from "./components/EmptyState";
+
+const params = new URLSearchParams(window.location.search);
+const paramTheme = params.get("theme");
+const paramLang = params.get("lang");
+const paramTab = params.get("tab");
+const paramView = params.get("view");
+
+const DEFAULT_SETTINGS: Settings = {
+  theme: "dark",
+  language: "ar",
+  specimen_ar: "الخط الجميل يروي الحكاية قبل أن تُقرأ",
+  specimen_en: "The quick brown fox jumps over the lazy dog",
+  specimen_size: 34,
+  show_system_fonts: false,
+  font_dirs: [],
+  last_tab: "local",
+  cloud_url: "",
+  window: {},
+};
+
+export default function App() {
+  const [fonts, setFonts] = useState<FontRecord[]>([]);
+  const [stats, setStats] = useState<ScanStats | null>(null);
+  const [version, setVersion] = useState("0.1.0");
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [error, setError] = useState("");
+
+  const [theme, setTheme] = useState<Theme>("dark");
+  const [lang, setLang] = useState<Lang>("ar");
+  const [tab, setTab] = useState<Tab>("local");
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [view, setView] = useState<ViewMode>(paramView === "grid" ? "grid" : "rows");
+  const [size, setSize] = useState(34);
+  const [specimenAr, setSpecimenAr] = useState(DEFAULT_SETTINGS.specimen_ar);
+  const [specimenEn, setSpecimenEn] = useState(DEFAULT_SETTINGS.specimen_en);
+
+  const [installed, setInstalled] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState<Set<string>>(new Set());
+  const [preview, setPreview] = useState<FontRecord | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [scanning, setScanning] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [syncProgress, setSyncProgress] = useState(0);
+
+  const t = strings(lang);
+  const hydrated = useRef(false);
+
+  const toast = useCallback((kind: ToastMessage["kind"], text: string) => {
+    const id = Date.now() + Math.random();
+    setToasts((current) => [...current, { id, kind, text }]);
+    window.setTimeout(() => {
+      setToasts((current) => current.filter((item) => item.id !== id));
+    }, 3400);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = await api.fonts();
+        if (cancelled) return;
+        setFonts(data.fonts);
+        setStats(data.stats);
+        setVersion(data.version);
+        setInstalled(new Set(data.fonts.filter((font) => font.installed).map((font) => font.sha256)));
+        const s = data.settings;
+        setTheme(paramTheme === "light" || paramTheme === "dark" ? paramTheme : s.theme);
+        setLang(paramLang === "ar" || paramLang === "en" ? paramLang : s.language);
+        setTab(paramTab === "cloud" || paramTab === "collections" || paramTab === "local" ? paramTab : s.last_tab);
+        setSize(s.specimen_size);
+        setSpecimenAr(s.specimen_ar);
+        setSpecimenEn(s.specimen_en);
+        setStatus("ready");
+        hydrated.current = true;
+
+        const wantedPreview = params.get("preview");
+        if (wantedPreview) {
+          const match = data.fonts.find((font) => font.sha256 === wantedPreview);
+          if (match) setPreview(match);
+        }
+        if (params.get("palette") === "1") setPaletteOpen(true);
+      } catch (err) {
+        if (cancelled) return;
+        setStatus("error");
+        setError(err instanceof ApiError ? err.message : String(err));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const resolved =
+      theme === "system"
+        ? window.matchMedia("(prefers-color-scheme: light)").matches
+          ? "light"
+          : "dark"
+        : theme;
+    document.documentElement.dataset.theme = resolved;
+  }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  }, [lang]);
+
+  useEffect(() => {
+    if (!hydrated.current) return;
+    const timer = window.setTimeout(() => {
+      void api
+        .saveSettings({
+          theme,
+          language: lang,
+          specimen_size: size,
+          specimen_ar: specimenAr,
+          specimen_en: specimenEn,
+          last_tab: tab,
+        })
+        .catch(() => undefined);
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [theme, lang, size, specimenAr, specimenEn, tab]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const mod = event.ctrlKey || event.metaKey;
+      const key = event.key.toLowerCase();
+      const target = event.target as HTMLElement | null;
+      const typing = !!target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA");
+      if (mod && key === "k") {
+        event.preventDefault();
+        setPaletteOpen((value) => !value);
+      } else if (!typing && event.key === "/") {
+        event.preventDefault();
+        document.getElementById("library-search")?.focus();
+      } else if (mod && key === "f") {
+        event.preventDefault();
+        document.getElementById("specimen-input")?.focus();
+      } else if (mod && (event.key === "=" || event.key === "+")) {
+        event.preventDefault();
+        setSize((value) => Math.min(72, value + 2));
+      } else if (mod && event.key === "-") {
+        event.preventDefault();
+        setSize((value) => Math.max(16, value - 2));
+      } else if (mod && event.key === "1") {
+        event.preventDefault();
+        setTab("cloud");
+      } else if (mod && event.key === "2") {
+        event.preventDefault();
+        setTab("local");
+      } else if (mod && event.key === "3") {
+        event.preventDefault();
+        setTab("collections");
+      } else if (event.key === "Escape") {
+        setPaletteOpen(false);
+        setPreview(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return fonts.filter((font) => {
+      if (needle) {
+        const haystack = `${font.family_name} ${font.style_name} ${font.file_name} ${font.postscript_name}`.toLowerCase();
+        if (!haystack.includes(needle)) return false;
+      }
+      switch (filter) {
+        case "ar":
+          return font.language_tag === "ar" || font.language_tag === "both";
+        case "en":
+          return font.language_tag === "en" || font.language_tag === "both";
+        case "installed":
+          return installed.has(font.sha256);
+        case "notInstalled":
+          return !installed.has(font.sha256);
+        default:
+          return true;
+      }
+    });
+  }, [fonts, query, filter, installed]);
+
+  const rescan = useCallback(async () => {
+    setScanning(true);
+    try {
+      const data = await api.rescan();
+      setFonts(data.fonts);
+      setStats(data.stats);
+      toast("success", t.toastRescanned);
+    } catch (err) {
+      toast("error", err instanceof ApiError ? err.message : String(err));
+    } finally {
+      setScanning(false);
+    }
+  }, [t, toast]);
+
+  const syncFonts = useCallback(async () => {
+    setSyncing(true);
+    setSyncProgress(6);
+    const ticker = window.setInterval(() => {
+      setSyncProgress((value) => Math.min(92, value + 7));
+    }, 220);
+    try {
+      const result = await api.sync();
+      setSyncProgress(100);
+      toast("success", `${t.syncDone} · ${result.uploaded}`);
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "not_signed_in") {
+        toast("info", t.syncNeedSignIn);
+      } else {
+        toast("error", err instanceof ApiError ? err.message : String(err));
+      }
+    } finally {
+      window.clearInterval(ticker);
+      window.setTimeout(() => {
+        setSyncing(false);
+        setSyncProgress(0);
+      }, 500);
+    }
+  }, [t, toast]);
+
+  const uninstall = useCallback(
+    async (font: FontRecord) => {
+      try {
+        await api.uninstall(font.sha256);
+        setInstalled((current) => {
+          const next = new Set(current);
+          next.delete(font.sha256);
+          return next;
+        });
+        toast("success", `${t.uninstall} · ${font.family_name}`);
+      } catch (err) {
+        toast("error", err instanceof ApiError ? err.message : String(err));
+      }
+    },
+    [t, toast],
+  );
+
+  const install = useCallback(
+    async (font: FontRecord) => {
+      setBusy((current) => new Set(current).add(font.sha256));
+      try {
+        await api.install(font.sha256);
+        setInstalled((current) => new Set(current).add(font.sha256));
+        toast("success", `${t.toastInstalled} · ${font.family_name}`);
+      } catch (err) {
+        const message = err instanceof ApiError ? err.message : String(err);
+        toast("error", `${t.toastInstallFailed} · ${message}`);
+      } finally {
+        setBusy((current) => {
+          const next = new Set(current);
+          next.delete(font.sha256);
+          return next;
+        });
+      }
+    },
+    [t, toast],
+  );
+
+  const reveal = useCallback(
+    async (font: FontRecord) => {
+      try {
+        await api.reveal(font.sha256);
+      } catch {
+        toast("error", font.path);
+      }
+    },
+    [toast],
+  );
+
+  const toggleTheme = useCallback(() => {
+    setTheme((value) => (value === "dark" ? "light" : "dark"));
+  }, []);
+
+  const toggleLang = useCallback(() => {
+    setLang((value) => (value === "ar" ? "en" : "ar"));
+  }, []);
+
+  const windowAction = useCallback((action: "minimize" | "maximize" | "close") => {
+    void window.pywebview?.api?.window_action?.(action);
+  }, []);
+
+  const specimenText = lang === "ar" ? specimenAr : specimenEn;
+  const setSpecimenText = (value: string) => {
+    if (lang === "ar") setSpecimenAr(value);
+    else setSpecimenEn(value);
+  };
+
+  const nf = (n: number) => n.toLocaleString(lang === "ar" ? "ar-EG" : "en-US");
+
+  return (
+    <LazyMotion features={domAnimation}>
+      <MotionConfig reducedMotion="user">
+        <div className="relative flex h-full flex-col overflow-hidden bg-app text-ink">
+          <Titlebar
+            t={t}
+            theme={theme}
+            lang={lang}
+            tab={tab}
+            status={status}
+            onTab={setTab}
+            onToggleTheme={toggleTheme}
+            onToggleLang={toggleLang}
+            onWindowAction={windowAction}
+            onConnect={() => {
+              setTab("cloud");
+              toast("info", t.cloudBody);
+            }}
+          />
+
+          <SpecimenControlDock
+            t={t}
+            lang={lang}
+            query={query}
+            onQuery={setQuery}
+            text={specimenText}
+            onText={setSpecimenText}
+            size={size}
+            onSize={setSize}
+            filter={filter}
+            onFilter={setFilter}
+            view={view}
+            onView={setView}
+            scanning={scanning}
+            onRescan={() => void rescan()}
+            syncing={syncing}
+            syncProgress={syncProgress}
+            onSync={() => void syncFonts()}
+            onOpenPalette={() => setPaletteOpen(true)}
+          />
+
+          {status === "error" ? (
+            <EmptyState
+              icon={<SearchX size={20} />}
+              title={t.errorLoad}
+              body={error}
+              action={{ label: t.retry, onClick: () => window.location.reload() }}
+            />
+          ) : tab === "cloud" ? (
+            <EmptyState
+              icon={<Cloud size={20} />}
+              title={t.cloudTitle}
+              body={t.cloudBody}
+              action={{ label: t.cloudCta, onClick: () => toast("info", t.cloudBody) }}
+            />
+          ) : tab === "collections" ? (
+            <EmptyState
+              icon={<FolderHeart size={20} />}
+              title={t.collectionsTitle}
+              body={t.collectionsBody}
+              action={{ label: t.collectionsCta, onClick: () => toast("info", t.collectionsBody) }}
+            />
+          ) : filtered.length === 0 ? (
+            <EmptyState
+              icon={fonts.length === 0 ? <Type size={20} /> : <SearchX size={20} />}
+              title={fonts.length === 0 ? t.emptyTitle : t.emptySearchTitle}
+              body={fonts.length === 0 ? t.emptyBody : t.emptySearchBody}
+              action={
+                fonts.length === 0
+                  ? { label: t.rescan, onClick: () => void rescan() }
+                  : {
+                      label: t.filters.all,
+                      onClick: () => {
+                        setFilter("all");
+                        setQuery("");
+                      },
+                    }
+              }
+            />
+          ) : (
+            <VirtualFontList
+              fonts={filtered}
+              t={t}
+              lang={lang}
+              tab={tab}
+              size={size}
+              view={view}
+              specimenAr={specimenAr}
+              specimenEn={specimenEn}
+              installed={installed}
+              busy={busy}
+              onInstall={(font) => void install(font)}
+              onUpload={() => void syncFonts()}
+              onUninstall={(font) => void uninstall(font)}
+              onPreview={setPreview}
+              onReveal={(font) => void reveal(font)}
+            />
+          )}
+
+          <footer className="relative z-10 flex h-7 shrink-0 items-center gap-2 border-t border-line px-5 text-[10px] text-muted">
+            <span>{t.fontsCount(filtered.length)}</span>
+            {stats && stats.hidden_system > 0 && (
+              <>
+                <span className="opacity-40">·</span>
+                <span>{t.hiddenSystem(stats.hidden_system)}</span>
+              </>
+            )}
+            <span className="opacity-40">·</span>
+            <span className="flex items-center gap-1">
+              <span>{t.footerScan}</span>
+              <span className="tabular-nums" dir="ltr">
+                {stats ? `${stats.duration_ms} ms` : "—"}
+              </span>
+            </span>
+            <span className="ms-auto flex items-center gap-2" dir="ltr">
+              <span className="tabular-nums">v{version}</span>
+              <span className="opacity-40">·</span>
+              <span className="tracking-[0.14em]">QASSIMZ</span>
+            </span>
+          </footer>
+
+          <PreviewDrawer
+            font={preview}
+            t={t}
+            lang={lang}
+            specimenAr={specimenAr}
+            specimenEn={specimenEn}
+            installed={preview ? installed.has(preview.sha256) : false}
+            busy={preview ? busy.has(preview.sha256) : false}
+            onInstall={(font) => void install(font)}
+            onUninstall={(font) => void uninstall(font)}
+            onReveal={(font) => void reveal(font)}
+            onClose={() => setPreview(null)}
+          />
+
+          <CommandPalette
+            open={paletteOpen}
+            onClose={() => setPaletteOpen(false)}
+            fonts={fonts}
+            t={t}
+            lang={lang}
+            onPreview={setPreview}
+            onRescan={() => void rescan()}
+            onToggleTheme={toggleTheme}
+            onToggleLang={toggleLang}
+            onSystemFonts={() => {
+              setFilter("all");
+              void api
+                .rescan(true)
+                .then((data) => {
+                  setFonts(data.fonts);
+                  setStats(data.stats);
+                })
+                .catch(() => undefined);
+            }}
+            onCloud={() => setTab("cloud")}
+          />
+
+          <Toasts toasts={toasts} />
+        </div>
+      </MotionConfig>
+    </LazyMotion>
+  );
+}

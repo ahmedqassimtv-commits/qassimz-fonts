@@ -1,0 +1,74 @@
+/* QASSIMZ FONTs — visual identity tokens
+   Editorial Monochrome Ink + a single QASSIMZ amber accent (#F59E0B).
+   No purple, no gradients: ink, paper and one warm accent used sparingly. */
+
+@theme inline {
+  --color-app: var(--app-bg);
+  --color-surface: var(--surface);
+  --color-surface2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --font-ui: var(--font-ui-stack);
+  --font-code: var(--font-code-stack);
+}
+
+:root {
+  color-scheme: dark;
+
+  /* ink */
+  --app-bg: #0c0c0e;
+  --surface: #141417;
+  --surface-2: #191920;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --ink: #f4f2ec;
+  --muted: #8d8d95;
+
+  /* the only colour in the product */
+  --accent: #f59e0b;
+  --accent-soft: rgba(245, 158, 11, 0.12);
+
+  --glass: rgba(17, 17, 20, 0.72);
+  --row-hover: rgba(255, 255, 255, 0.035);
+  --chip: rgba(255, 255, 255, 0.045);
+  --shadow: 0 30px 70px -34px rgba(0, 0, 0, 0.95);
+
+  /* primary action = monochrome luxury */
+  --btn-primary-bg: #f4f2ec;
+  --btn-primary-ink: #0c0c0e;
+
+  --font-ui-stack: "Segoe UI Variable", "Plus Jakarta Sans", "IBM Plex Sans Arabic",
+    "Google Sans", "Google Sans Arabic", system-ui, sans-serif;
+  /* Arabic-first stack: a real Arabic face with 400/500/600 weights leads. */
+  --font-ar-stack: "IBM Plex Sans Arabic", "Google Sans Arabic", "Plus Jakarta Sans",
+    "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-code-stack: "Cascadia Code", "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* warm printing paper */
+  --app-bg: #f7f6f2;
+  --surface: #ffffff;
+  --surface-2: #fbfaf7;
+  --line: rgba(0, 0, 0, 0.08);
+  --line-strong: rgba(0, 0, 0, 0.16);
+  --ink: #121210;
+  --muted: #6f6d66;
+
+  --accent: #d97706;
+  --accent-soft: rgba(217, 119, 6, 0.12);
+
+  --glass: rgba(255, 255, 255, 0.78);
+  --row-hover: rgba(18, 18, 16, 0.035);
+  --chip: rgba(18, 18, 16, 0.045);
+  --shadow: 0 30px 70px -40px rgba(24, 22, 16, 0.35);
+
+  --btn-primary-bg: #121210;
+  --btn-primary-ink: #f7f6f2;
+}
