@@ -329,7 +329,7 @@ def run(args: argparse.Namespace) -> int:
         height=SPLASH_SIZE[1],
         frameless=True,
         on_top=True,
-        hidden=True,
+        hidden=False,
         resizable=False,
         background_color=bg,
         js_api=api,
@@ -352,6 +352,7 @@ def run(args: argparse.Namespace) -> int:
     )
     api._window = window  # pywebview keeps the api instance by reference
     boot.attach(splash, window)
+    boot.splash_ready()
     if state["maximized"]:
         try:
             window.maximize()
