@@ -465,7 +465,7 @@ class CloudFontEndpointTests(unittest.TestCase):
         cls.dist = Path(tempfile.mkdtemp(prefix="qz-dist-"))
         (cls.dist / "index.html").write_text("<!doctype html><title>QASSIMZ FONTs</title>", encoding="utf-8")
         cls.server = create_server(cls.dist, token=TOKEN,
-                                   settings=Settings(cloud_url=cls.base, cloud_anon_key=ANON),
+                                   settings=Settings(cloud_url=cls.base, cloud_anon_key=ANON, show_system_fonts=True),
                                    scan_dirs=[cls.font_dir], use_cache=False)
         start_server(cls.server)
         cls.port = cls.server.server_address[1]

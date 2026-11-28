@@ -27,8 +27,8 @@ class ServerTests(unittest.TestCase):
         assets = cls.dist / "assets"
         assets.mkdir()
         (assets / "app.js").write_text("console.log('qz')", encoding="utf-8")
-        cls.server = create_server(cls.dist, token=TOKEN, settings=Settings(), scan_dirs=[cls.font_dir],
-                                   use_cache=False)
+        cls.server = create_server(cls.dist, token=TOKEN, settings=Settings(show_system_fonts=True),
+                                   scan_dirs=[cls.font_dir], use_cache=False)
         start_server(cls.server)
         cls.port = cls.server.server_address[1]
         cls.fonts_sha = [f.sha256 for f in cls.server.context.scan.fonts]
