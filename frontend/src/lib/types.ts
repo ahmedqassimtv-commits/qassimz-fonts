@@ -71,6 +71,40 @@ export interface CloudAuthResult extends Partial<CloudStatus> {
   needs_confirmation?: boolean;
 }
 
+export interface CloudFont {
+  sha256: string;
+  family: string;
+  style: string;
+  file_name: string;
+  size_bytes: number;
+  language_tag: string;
+  license: string;
+  storage_path: string;
+  created_at?: string;
+}
+
+export interface CloudFontsResponse {
+  ok: boolean;
+  count: number;
+  fonts: CloudFont[];
+}
+
+export interface CloudUploadResult {
+  ok: boolean;
+  uploaded: number;
+  total: number;
+  skipped: number;
+  failed: { sha256: string; error: string }[];
+}
+
+export interface CloudInstallResult {
+  ok: boolean;
+  font: FontRecord;
+  path: string;
+  installed: boolean;
+  result: InstallResult | null;
+}
+
 export interface FontsResponse {
   ok: boolean;
   fonts: FontRecord[];

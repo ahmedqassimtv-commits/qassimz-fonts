@@ -18,6 +18,8 @@ interface PreviewDrawerProps {
   onUninstall: (font: FontRecord) => void;
   onReveal: (font: FontRecord) => void;
   onClose: () => void;
+  familyOverride?: string | null;
+  hideReveal?: boolean;
 }
 
 export function PreviewDrawer({
@@ -32,12 +34,21 @@ export function PreviewDrawer({
   onUninstall,
   onReveal,
   onClose,
+  familyOverride,
+  hideReveal = false,
 }: PreviewDrawerProps) {
   const [family, setFamily] = useState<string | null>(null);
 
   useEffect(() => {
-    if (font) setFamily(ensureFontFace(font.sha256));
-  }, [font]);
+    if (!font) return;
+    // A cloud-only font has no local file to fetch, so the caller registers the
+    // face from bytes it already verified and hands the family name in.
+    if (familyOverride !== undefined) {
+      setFamily(familyOverride);
+      return;
+    }
+    setFamily(ensureFontFace(font.sha256));
+  }, [font, familyOverride]);
 
   const sample = font
     ? font.language_tag === "ar"
@@ -200,10 +211,12 @@ export function PreviewDrawer({
                   {busy ? t.installing : t.install}
                 </button>
               )}
-              <button type="button" className="qz-btn h-9" onClick={() => onReveal(font)}>
-                <FolderOpen size={13} />
-                {t.reveal}
-              </button>
+              {!hideReveal && (
+                <button type="button" className="qz-btn h-9" onClick={() => onReveal(font)}>
+                  <FolderOpen size={13} />
+                  {t.reveal}
+                </button>
+              )}
             </div>
           </m.aside>
         </>

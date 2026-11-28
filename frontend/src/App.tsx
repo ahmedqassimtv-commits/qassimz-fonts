@@ -53,6 +53,7 @@ export default function App() {
 
   const [installed, setInstalled] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<Set<string>>(new Set());
+  const [uploading, setUploading] = useState<Set<string>>(new Set());
   const [preview, setPreview] = useState<FontRecord | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -248,6 +249,31 @@ export default function App() {
     }
   }, [t, toast]);
 
+  const uploadToAccount = useCallback(
+    async (font: FontRecord) => {
+      setUploading((current) => new Set(current).add(font.sha256));
+      try {
+        await api.cloudUpload(font.sha256);
+        toast("success", `${t.uploadedOne} · ${font.family_name}`);
+      } catch (err) {
+        if (err instanceof ApiError && (err.code === "not_signed_in" || err.code === "not_configured")) {
+          toast("info", t.syncNeedSignIn);
+          setTab("cloud");
+        } else {
+          const message = err instanceof ApiError ? err.message : String(err);
+          toast("error", message);
+        }
+      } finally {
+        setUploading((current) => {
+          const next = new Set(current);
+          next.delete(font.sha256);
+          return next;
+        });
+      }
+    },
+    [t, toast],
+  );
+
   const uninstall = useCallback(
     async (font: FontRecord) => {
       try {
@@ -337,26 +363,28 @@ export default function App() {
             }}
           />
 
-          <SpecimenControlDock
-            t={t}
-            lang={lang}
-            query={query}
-            onQuery={setQuery}
-            text={specimenText}
-            onText={setSpecimenText}
-            size={size}
-            onSize={setSize}
-            filter={filter}
-            onFilter={setFilter}
-            view={view}
-            onView={setView}
-            scanning={scanning}
-            onRescan={() => void rescan()}
-            syncing={syncing}
-            syncProgress={syncProgress}
-            onSync={() => void syncFonts()}
-            onOpenPalette={() => setPaletteOpen(true)}
-          />
+          {tab !== "cloud" && (
+            <SpecimenControlDock
+              t={t}
+              lang={lang}
+              query={query}
+              onQuery={setQuery}
+              text={specimenText}
+              onText={setSpecimenText}
+              size={size}
+              onSize={setSize}
+              filter={filter}
+              onFilter={setFilter}
+              view={view}
+              onView={setView}
+              scanning={scanning}
+              onRescan={() => void rescan()}
+              syncing={syncing}
+              syncProgress={syncProgress}
+              onSync={() => void syncFonts()}
+              onOpenPalette={() => setPaletteOpen(true)}
+            />
+          )}
 
           {status === "error" ? (
             <EmptyState
@@ -366,7 +394,7 @@ export default function App() {
               action={{ label: t.retry, onClick: () => window.location.reload() }}
             />
           ) : tab === "cloud" ? (
-            <CloudPanel t={t} />
+            <CloudPanel t={t} fonts={fonts} lang={lang} specimenAr={specimenAr} specimenEn={specimenEn} />
           ) : tab === "collections" ? (
             <EmptyState
               icon={<FolderHeart size={20} />}
@@ -403,8 +431,9 @@ export default function App() {
               specimenEn={specimenEn}
               installed={installed}
               busy={busy}
+              uploading={uploading}
               onInstall={(font) => void install(font)}
-              onUpload={() => void syncFonts()}
+              onUpload={(font) => void uploadToAccount(font)}
               onUninstall={(font) => void uninstall(font)}
               onPreview={setPreview}
               onReveal={(font) => void reveal(font)}

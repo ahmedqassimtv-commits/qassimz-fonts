@@ -12,6 +12,12 @@ THEMES = ("dark", "light", "system")
 LANGUAGES = ("ar", "en")
 TABS = ("cloud", "local", "collections")
 
+# The QASSIMZ cloud project ships with the app: users sign in and get their own
+# private space, they never see or type a project URL or key. Both values below
+# are public client credentials (a publishable key), safe to embed and to share.
+DEFAULT_CLOUD_URL = "https://zlxudjxdufbfnhdjxlod.supabase.co"
+DEFAULT_CLOUD_KEY = "sb_publishable_almFyE_wbY9Rx70xklrpxw_ZYHxYBvH"
+
 DEFAULT_SPECIMEN_AR = "الخط الجميل يروي الحكاية قبل أن تُقرأ"
 DEFAULT_SPECIMEN_EN = "The quick brown fox jumps over the lazy dog"
 
@@ -26,8 +32,8 @@ class Settings:
     show_system_fonts: bool = False
     font_dirs: list[str] = field(default_factory=list)
     last_tab: str = "local"
-    cloud_url: str = ""
-    cloud_anon_key: str = ""
+    cloud_url: str = DEFAULT_CLOUD_URL
+    cloud_anon_key: str = DEFAULT_CLOUD_KEY
     window: dict[str, Any] = field(default_factory=dict)
 
     def sanitized(self) -> "Settings":
@@ -46,8 +52,8 @@ class Settings:
             show_system_fonts=bool(self.show_system_fonts),
             font_dirs=dirs,
             last_tab=tab,
-            cloud_url=(self.cloud_url or "").strip()[:200],
-            cloud_anon_key=(self.cloud_anon_key or "").strip()[:400],
+            cloud_url=(self.cloud_url or DEFAULT_CLOUD_URL).strip()[:200],
+            cloud_anon_key=(self.cloud_anon_key or DEFAULT_CLOUD_KEY).strip()[:400],
             window=window,
         )
 

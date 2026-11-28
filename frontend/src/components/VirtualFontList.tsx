@@ -17,6 +17,7 @@ interface VirtualFontListProps {
   specimenEn: string;
   installed: Set<string>;
   busy: Set<string>;
+  uploading: Set<string>;
   onInstall: (font: FontRecord) => void;
   onUpload: (font: FontRecord) => void;
   onUninstall: (font: FontRecord) => void;
@@ -35,6 +36,7 @@ export function VirtualFontList({
   specimenEn,
   installed,
   busy,
+  uploading,
   onInstall,
   onUpload,
   onUninstall,
@@ -96,6 +98,7 @@ export function VirtualFontList({
                   specimen={sampleFor(font, specimenAr, specimenEn)}
                   installed={installed.has(font.sha256)}
                   busy={busy.has(font.sha256)}
+              uploading={uploading.has(font.sha256)}
                   variant={view === "grid" ? "card" : "row"}
                   onInstall={() => onInstall(font)}
                   onUpload={() => onUpload(font)}

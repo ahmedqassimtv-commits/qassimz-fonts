@@ -9,19 +9,25 @@ CloudError with a short machine code the UI can translate, never as a traceback.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
+import os
+import re
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any
 
+from pathlib import Path
+
 from .auth_store import AuthStore
 
 LOGGER = logging.getLogger("qassimz.fonts.cloud")
 TIMEOUT_S = 20
 REFRESH_MARGIN_S = 60
+_SHA_RE = re.compile(r"^[a-f0-9]{64}$")
 
 FRIENDLY = {
     "invalid_credentials": "invalid_credentials",
@@ -90,18 +96,23 @@ class SupabaseAuth:
         *,
         method: str = "GET",
         body: dict[str, Any] | None = None,
+        raw_body: bytes | None = None,
         bearer: str | None = None,
         raw: bool = False,
+        headers_extra: dict[str, str] | None = None,
     ) -> Any:
         url = f"{self.base}{path}"
-        data = None if body is None else json.dumps(body).encode("utf-8")
+        data = raw_body if raw_body is not None else (
+            None if body is None else json.dumps(body).encode("utf-8"))
         headers = {
             "apikey": self.anon_key,
             "Accept": "application/json",
             "User-Agent": "QASSIMZ-FONTs/0.1",
         }
-        if data is not None:
+        if data is not None and raw_body is None:
             headers["Content-Type"] = "application/json"
+        if headers_extra:
+            headers.update(headers_extra)
         if bearer:
             headers["Authorization"] = f"Bearer {bearer}"
         elif self.publishable:
@@ -241,3 +252,113 @@ class SupabaseAuth:
             "expires_at": session.get("expires_at") or 0,
             "saved_at": session.get("saved_at") or 0,
         }
+
+
+class SupabaseCloud(SupabaseAuth):
+    """Font files and their metadata for the signed-in account."""
+
+    BUCKET = "user-fonts"
+
+    def _token(self) -> tuple[str, str]:
+        token = self.access_token()
+        if not token:
+            raise CloudError("not_signed_in", "Sign in to sync your fonts")
+        user_id = (self.store.load_session() or {}).get("user_id") or ""
+        if not user_id:
+            raise CloudError("not_signed_in", "The session has no account id, sign in again")
+        return token, user_id
+
+    def _object_path(self, user_id: str, sha256: str, suffix: str) -> str:
+        return f"{self.BUCKET}/{user_id}/{sha256}{suffix}"
+
+    def upload(self, record: Any) -> bool:
+        """Upload one font file and its metadata row."""
+        token, user_id = self._token()
+        sha = str(record.sha256)
+        suffix = (getattr(record, "file_ext", "") or Path(record.path).suffix or ".ttf").lower()
+        if not suffix.startswith("."):
+            suffix = "." + suffix
+        path = self._object_path(user_id, sha, suffix)
+        payload = Path(record.path).read_bytes()
+        if len(payload) > 32 * 1024 * 1024:
+            raise CloudError("too_large", "That font file is larger than 32 MB")
+        self._request(
+            f"/storage/v1/object/{path}",
+            method="POST",
+            raw_body=payload,
+            bearer=token,
+            headers_extra={
+                "Content-Type": "font/ttf" if suffix == ".ttf" else "application/octet-stream",
+                "x-upsert": "true",
+            },
+            raw=True,
+        )
+        row = {
+            "user_id": user_id,
+            "sha256": sha,
+            "family": record.family_name,
+            "style": record.style_name,
+            "file_name": getattr(record, "file_name", "") or Path(record.path).name,
+            "size_bytes": int(getattr(record, "file_size_bytes", 0) or len(payload)),
+            "language_tag": record.language_tag,
+            "license": getattr(record, "license_badge", "") or "",
+            "storage_path": f"{user_id}/{sha}{suffix}",
+        }
+        self._request(
+            "/rest/v1/fonts?on_conflict=user_id,sha256",
+            method="POST",
+            body=row,
+            bearer=token,
+            headers_extra={"Prefer": "resolution=merge-duplicates,return=minimal"},
+        )
+        return True
+
+    def list_fonts(self) -> list[dict[str, Any]]:
+        token, _user_id = self._token()
+        rows = self._request(
+            "/rest/v1/fonts?select=sha256,family,style,file_name,size_bytes,language_tag,"
+            "license,storage_path,created_at&order=created_at.desc",
+            bearer=token,
+        )
+        if not isinstance(rows, list):
+            return []
+        return [row for row in rows if isinstance(row, dict) and str(row.get("sha256", ""))]
+
+    def fetch(self, row: dict[str, Any]) -> bytes:
+        """Fetch one cloud font into memory, verified. Nothing touches the disk."""
+        token, user_id = self._token()
+        sha = str(row.get("sha256", "")).lower()
+        stored = str(row.get("storage_path") or "")
+        if not _SHA_RE.match(sha):
+            raise CloudError("bad_response", "The cloud row has no valid checksum")
+        if not stored.startswith(f"{user_id}/"):
+            raise CloudError("bad_response", "The cloud row points outside the account")
+        payload = self._request(f"/storage/v1/object/{self.BUCKET}/{stored}", bearer=token, raw=True)
+        if hashlib.sha256(payload).hexdigest() != sha:
+            raise CloudError("checksum_mismatch", "The downloaded file does not match its checksum")
+        return payload
+
+    def download(self, row: dict[str, Any], dest_dir: Path) -> Path:
+        """Fetch one cloud font, verify its SHA-256, and write it under dest_dir."""
+        payload = self.fetch(row)
+        sha = str(row.get("sha256", "")).lower()
+        stored = str(row.get("storage_path") or "")
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        suffix = Path(stored).suffix or ".ttf"
+        dest = dest_dir / f"{sha}{suffix}"
+        tmp = dest.with_suffix(dest.suffix + ".part")
+        tmp.write_bytes(payload)
+        os.replace(tmp, dest)
+        return dest
+
+    def delete(self, sha256: str, storage_path: str) -> None:
+        token, user_id = self._token()
+        sha = str(sha256).lower()
+        stored = str(storage_path or "")
+        if stored.startswith(f"{user_id}/"):
+            try:
+                self._request(f"/storage/v1/object/{self.BUCKET}/{stored}", method="DELETE",
+                              bearer=token, raw=True)
+            except CloudError:
+                pass  # the row is the source of truth; a missing object is fine
+        self._request(f"/rest/v1/fonts?sha256=eq.{sha}", method="DELETE", bearer=token, raw=True)

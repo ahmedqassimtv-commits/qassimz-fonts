@@ -85,6 +85,21 @@ export interface Strings {
   cloudWorking: string;
   cloudConfirmEmail: string;
   cloudMemoryOnly: string;
+  cloudLibraryTitle: string;
+  cloudLibraryBody: string;
+  cloudUploadAll: string;
+  cloudRefresh: string;
+  cloudEmpty: string;
+  cloudUploading: string;
+  cloudUploaded: string;
+  cloudAllSynced: string;
+  cloudPreview: string;
+  cloudInstall: string;
+  cloudDelete: string;
+  cloudDeleteConfirm: string;
+  cloudInstalled: string;
+  cloudFontsCount: string;
+  cloudAdvanced: string;
   cloudErrors: Record<string, string>;
   systemFont: string;
   arFont: string;
@@ -101,6 +116,8 @@ export interface Strings {
   syncNeedSignIn: string;
   syncDone: string;
   uploadToAccount: string;
+  uploadingOne: string;
+  uploadedOne: string;
   uninstall: string;
   installedBadge: string;
   licenseTitle: string;
@@ -198,6 +215,21 @@ const ar: Strings = {
   cloudWorking: "جارٍ الاتصال…",
   cloudConfirmEmail: "اتعمل الحساب. افتح إيميلك وأكّد العنوان، وبعدها سجّل الدخول.",
   cloudMemoryOnly: "الجلسة محفوظة في الذاكرة فقط على هذا النظام، وهتتمسح لما تقفل التطبيق.",
+  cloudLibraryTitle: "المكتبة السحابية",
+  cloudLibraryBody: "خطوطك محفوظة على حسابك، وتنزل على أي جهاز تسجّل فيه.",
+  cloudUploadAll: "رفع مكتبتي",
+  cloudRefresh: "تحديث",
+  cloudEmpty: "مفيش خطوط في السحابة لسه. ارفع مكتبتك مرة واحدة وهتلاقيها على كل أجهزتك.",
+  cloudUploading: "جارٍ الرفع",
+  cloudUploaded: "تم رفع {done} من {total}",
+  cloudAllSynced: "كل خطوطك موجودة في السحابة بالفعل.",
+  cloudPreview: "معاينة",
+  cloudInstall: "تثبيت",
+  cloudDelete: "حذف",
+  cloudDeleteConfirm: "تأكيد الحذف؟",
+  cloudInstalled: "اتثبّت الخط على النظام.",
+  cloudFontsCount: "{count} خط في السحابة",
+  cloudAdvanced: "إعدادات الاتصال",
   cloudErrors: {
     invalid_credentials: "البريد أو كلمة المرور غير صحيحة.",
     email_not_confirmed: "لازم تأكّد بريدك أول، شوف الإيميل اللي وصلك.",
@@ -206,6 +238,12 @@ const ar: Strings = {
     rate_limited: "محاولات كتير في وقت قصير، استنى دقيقة وجرّب تاني.",
     invalid_input: "راجع البريد الإلكتروني.",
     not_configured: "اربط المشروع الأول من إعدادات الاتصال.",
+    not_signed_in: "سجّل الدخول الأول.",
+    font_not_in_cloud: "الخط ده مش موجود في السحابة.",
+    font_not_found: "الخط ده مش موجود في مكتبتك على الجهاز.",
+    checksum_mismatch: "الملف اللي نزل مش مطابق للخط الأصلي، جرّب تاني.",
+    too_large: "الخط أكبر من 32 ميجا، مش هينفع يترفع.",
+    unsupported_platform: "تثبيت الخطوط متاح على ويندوز بس.",
     bad_config: "رابط المشروع أو المفتاح غير صحيح.",
     network: "مش قادر أوصل للسحابة، اتأكد من الإنترنت.",
     cloud_unavailable: "خدمة السحابة مش متاحة دلوقتي، جرّب بعد شوية.",
@@ -227,6 +265,8 @@ const ar: Strings = {
   syncNeedSignIn: "سجّل الدخول أولاً لمزامنة خطوطك",
   syncDone: "تمت مزامنة خطوطك",
   uploadToAccount: "رفع للحساب",
+  uploadingOne: "جارٍ الرفع…",
+  uploadedOne: "اترفع للحساب",
   uninstall: "إلغاء التثبيت",
   installedBadge: "مثبت ✓",
   licenseTitle: "الحقوق والترخيص",
@@ -324,6 +364,21 @@ const en: Strings = {
   cloudWorking: "Working…",
   cloudConfirmEmail: "Account created. Open your email, confirm the address, then sign in.",
   cloudMemoryOnly: "This system keeps the session in memory only; it clears when the app closes.",
+  cloudLibraryTitle: "Cloud library",
+  cloudLibraryBody: "Your fonts live on your account and follow you to any device you sign in on.",
+  cloudUploadAll: "Upload my library",
+  cloudRefresh: "Refresh",
+  cloudEmpty: "No cloud fonts yet. Upload your library once and every device will have it.",
+  cloudUploading: "Uploading",
+  cloudUploaded: "Uploaded {done} of {total}",
+  cloudAllSynced: "All your fonts are already in the cloud.",
+  cloudPreview: "Preview",
+  cloudInstall: "Install",
+  cloudDelete: "Delete",
+  cloudDeleteConfirm: "Delete for sure?",
+  cloudInstalled: "The font was installed on this system.",
+  cloudFontsCount: "{count} cloud fonts",
+  cloudAdvanced: "Connection settings",
   cloudErrors: {
     invalid_credentials: "Email or password is wrong.",
     email_not_confirmed: "Confirm your email first, check your inbox.",
@@ -332,6 +387,12 @@ const en: Strings = {
     rate_limited: "Too many attempts, wait a minute and try again.",
     invalid_input: "Check the email address.",
     not_configured: "Connect the project first in connection settings.",
+    not_signed_in: "Sign in first.",
+    font_not_in_cloud: "That font is not in your cloud.",
+    font_not_found: "That font is not in your local library.",
+    checksum_mismatch: "The downloaded file did not match the original, try again.",
+    too_large: "That font is larger than 32 MB and cannot be uploaded.",
+    unsupported_platform: "Installing fonts works on Windows only.",
     bad_config: "The project URL or key is not valid.",
     network: "Cannot reach the cloud, check the connection.",
     cloud_unavailable: "The cloud service is unavailable right now, try again later.",
@@ -353,6 +414,8 @@ const en: Strings = {
   syncNeedSignIn: "Sign in first to sync your fonts",
   syncDone: "Fonts synced",
   uploadToAccount: "Upload to account",
+  uploadingOne: "Uploading…",
+  uploadedOne: "Uploaded to your account",
   uninstall: "Uninstall",
   installedBadge: "Installed ✓",
   licenseTitle: "License & Rights",

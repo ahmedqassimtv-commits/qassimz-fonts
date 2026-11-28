@@ -36,7 +36,7 @@ from .font_installer import (
     installed_signatures,
     uninstall_font,
 )
-from .font_scanner import FontCache, FontRecord, ScanResult, scan_fonts
+from .font_scanner import FontCache, FontRecord, ScanResult, read_font, scan_fonts
 from .paths import cache_path
 
 MAX_BODY = 64 * 1024
@@ -51,6 +51,10 @@ ALLOWED_POST = frozenset({
     "/api/cloud/sign_in",
     "/api/cloud/sign_up",
     "/api/cloud/sign_out",
+    "/api/cloud/sync_up",
+    "/api/cloud/upload",
+    "/api/cloud/install",
+    "/api/cloud/delete",
     "/api/quit",
 })
 ALLOWED_GET = frozenset({
@@ -59,6 +63,7 @@ ALLOWED_GET = frozenset({
     "/api/fonts",
     "/api/settings",
     "/api/cloud",
+    "/api/cloud/fonts",
 })
 _SHA_RE = re.compile(r"^[a-f0-9]{64}$")
 _LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1", "[::1]"}
@@ -300,6 +305,10 @@ class QZRequestHandler(BaseHTTPRequestHandler):
             self._serve_font(path[len("/font-file/"):])
             return
 
+        if path.startswith("/cloud-font-file/"):
+            self._serve_cloud_font(path[len("/cloud-font-file/"):])
+            return
+
         self._serve_static(path)
 
     def do_HEAD(self) -> None:  # noqa: N802
@@ -373,6 +382,8 @@ class QZRequestHandler(BaseHTTPRequestHandler):
             self._json({"ok": True, "settings": self.ctx.settings.to_dict()})
         elif path == "/api/cloud":
             self._handle_cloud_status()
+        elif path == "/api/cloud/fonts":
+            self._handle_cloud_fonts()
         else:
             self._error(HTTPStatus.NOT_FOUND, "not_found", "Unknown endpoint")
 
@@ -411,6 +422,14 @@ class QZRequestHandler(BaseHTTPRequestHandler):
             self._handle_cloud_sign_in(payload, create=True)
         elif path == "/api/cloud/sign_out":
             self._handle_cloud_sign_out()
+        elif path == "/api/cloud/sync_up":
+            self._handle_cloud_sync_up()
+        elif path == "/api/cloud/upload":
+            self._handle_cloud_upload(payload)
+        elif path == "/api/cloud/install":
+            self._handle_cloud_install(payload)
+        elif path == "/api/cloud/delete":
+            self._handle_cloud_delete(payload)
         elif path == "/api/settings":
             patch = payload.get("settings", payload)
             self.ctx.settings = merge_settings(self.ctx.settings, patch if isinstance(patch, dict) else {})
@@ -420,6 +439,131 @@ class QZRequestHandler(BaseHTTPRequestHandler):
             self._json({"ok": True})
             if self.ctx.on_quit:
                 threading.Thread(target=self.ctx.on_quit, daemon=True).start()
+
+    # ---------- cloud fonts ----------
+    def _cloud(self):
+        from .supabase_sync import CloudError, SupabaseCloud
+
+        url = (self.ctx.settings.cloud_url or "").strip()
+        key = (self.ctx.settings.cloud_anon_key or "").strip()
+        if not url or not key:
+            raise CloudError("not_configured", "Add the cloud project URL and key first")
+        return SupabaseCloud(url, key, store=self.ctx.auth_store())
+
+    def _cloud_call(self, action):
+        """Run a cloud action, turning CloudError into a clean HTTP error."""
+        from .supabase_sync import CloudError
+
+        try:
+            return action()
+        except CloudError as exc:
+            status = {
+                "not_configured": HTTPStatus.BAD_REQUEST,
+                "not_signed_in": HTTPStatus.UNAUTHORIZED,
+                "invalid_credentials": HTTPStatus.UNAUTHORIZED,
+                "cloud_unavailable": HTTPStatus.BAD_GATEWAY,
+                "network": HTTPStatus.BAD_GATEWAY,
+                "checksum_mismatch": HTTPStatus.CONFLICT,
+                "too_large": HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+            }.get(exc.code, HTTPStatus.BAD_REQUEST)
+            self._error(status, exc.code, exc.message)
+            return None
+
+    def _cloud_cache_dir(self) -> Path:
+        from .paths import cache_path
+
+        return cache_path().parent / "cloud"
+
+    def _handle_cloud_fonts(self) -> None:
+        def action():
+            rows = self._cloud().list_fonts()
+            self._json({"ok": True, "count": len(rows), "fonts": rows})
+
+        self._cloud_call(action)
+
+    def _handle_cloud_sync_up(self) -> None:
+        def action():
+            from .supabase_sync import CloudError
+
+            client = self._cloud()
+            remote = {str(row.get("sha256", "")).lower() for row in client.list_fonts()}
+            with self.ctx.lock:
+                records = list(self.ctx.scan.fonts)
+            pending = [record for record in records if record.sha256.lower() not in remote]
+            uploaded = 0
+            failed: list[dict[str, str]] = []
+            for record in pending:
+                try:
+                    client.upload(record)
+                    uploaded += 1
+                except CloudError as exc:
+                    failed.append({"sha256": record.sha256, "error": exc.code})
+            self._json({
+                "ok": True,
+                "total": len(records),
+                "uploaded": uploaded,
+                "skipped": len(records) - len(pending),
+                "failed": failed,
+            })
+
+        self._cloud_call(action)
+
+    def _handle_cloud_upload(self, payload: dict[str, Any]) -> None:
+        sha = str(payload.get("sha256", "")).strip().lower()
+        if not _SHA_RE.match(sha):
+            self._error(HTTPStatus.BAD_REQUEST, "bad_sha256", "A 64-char hex SHA-256 is required")
+            return
+        with self.ctx.lock:
+            record = next((f for f in self.ctx.scan.fonts if f.sha256.lower() == sha), None)
+        if record is None:
+            self._error(HTTPStatus.NOT_FOUND, "font_not_found", "That font is not in the local library")
+            return
+
+        def action():
+            self._cloud().upload(record)
+            self._json({"ok": True, "uploaded": sha})
+
+        self._cloud_call(action)
+
+    def _find_cloud_row(self, client, sha: str) -> dict[str, Any]:
+        from .supabase_sync import CloudError
+
+        for row in client.list_fonts():
+            if str(row.get("sha256", "")).lower() == sha:
+                return row
+        raise CloudError("font_not_in_cloud", "That font is not in your cloud")
+
+    def _handle_cloud_install(self, payload: dict[str, Any]) -> None:
+        """Install one cloud font. The verified fetch stays inside the app's own
+        cache folder - a cloud font is never offered to the user as a file."""
+        sha = str(payload.get("sha256", "")).strip().lower()
+        if not _SHA_RE.match(sha):
+            self._error(HTTPStatus.BAD_REQUEST, "bad_sha256", "A 64-char hex SHA-256 is required")
+            return
+
+        def action():
+            client = self._cloud()
+            row = self._find_cloud_row(client, sha)
+            path = client.download(row, self._cloud_cache_dir())
+            record = read_font(path)
+            result = install_font(record).to_dict()
+            self._json({"ok": True, "font": record.to_dict(), "path": str(path),
+                        "installed": True, "result": result})
+
+        self._cloud_call(action)
+
+    def _handle_cloud_delete(self, payload: dict[str, Any]) -> None:
+        sha = str(payload.get("sha256", "")).strip().lower()
+        if not _SHA_RE.match(sha):
+            self._error(HTTPStatus.BAD_REQUEST, "bad_sha256", "A 64-char hex SHA-256 is required")
+            return
+        storage_path = str(payload.get("storage_path", ""))
+
+        def action():
+            self._cloud().delete(sha, storage_path)
+            self._json({"ok": True, "deleted": sha})
+
+        self._cloud_call(action)
 
     # ---------- cloud account ----------
     def _cloud_client(self):
@@ -532,6 +676,30 @@ class QZRequestHandler(BaseHTTPRequestHandler):
             subprocess.Popen(["explorer", "/select,", str(path)])
         elif sys.platform == "darwin":
             subprocess.Popen(["open", "-R", str(path)])
+
+    def _serve_cloud_font(self, raw_sha: str) -> None:
+        """Stream one cloud font to the browser for preview. Memory only, never cached."""
+        if not self._token_ok(allow_query=True):
+            self._error(HTTPStatus.FORBIDDEN, "forbidden", "Missing or invalid session token")
+            return
+        sha = raw_sha.strip().lower()
+        if not _SHA_RE.match(sha):
+            self._error(HTTPStatus.BAD_REQUEST, "bad_sha256", "Invalid font id")
+            return
+
+        def action():
+            client = self._cloud()
+            row = self._find_cloud_row(client, sha)
+            payload = client.fetch(row)
+            suffix = Path(str(row.get("storage_path") or "")).suffix.lower()
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "font/ttf" if suffix == ".ttf" else "application/octet-stream")
+            self.send_header("Content-Length", str(len(payload)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(payload)
+
+        self._cloud_call(action)
 
     def _serve_font(self, raw_sha: str) -> None:
         if not self._token_ok(allow_query=True):

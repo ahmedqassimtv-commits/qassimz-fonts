@@ -5,8 +5,11 @@ runs here without network access or a real project.
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import shutil
+import sys
 import tempfile
 import threading
 import unittest
@@ -17,7 +20,9 @@ from urllib.parse import urlsplit
 from app.auth_store import AuthStore
 from app.config import Settings
 from app.server import create_server, start_server
-from app.supabase_sync import CloudError, SupabaseAuth, normalize_url
+from app.font_scanner import read_font
+from app.supabase_sync import CloudError, SupabaseAuth, SupabaseCloud, normalize_url
+from tests.helpers import make_font_dir
 
 TOKEN = "test-token-cloud-1234567890"
 ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsInRlc3QiOjF9.c2lnbmF0dXJlLXRlc3Q"
@@ -32,6 +37,8 @@ class StubSupabase(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     calls: list[tuple[str, str]] = []
     last_headers: dict = {}
+    objects: dict[str, bytes] = {}
+    rows: list[dict] = []
 
     def log_message(self, *args):  # keep test output clean
         return
@@ -55,13 +62,30 @@ class StubSupabase(BaseHTTPRequestHandler):
     def do_POST(self):  # noqa: N802
         parts = urlsplit(self.path)
         length = int(self.headers.get("Content-Length") or 0)
-        raw = self.rfile.read(length) if length else b"{}"
-        body = json.loads(raw.decode() or "{}")
+        raw = self.rfile.read(length) if length else b""
         StubSupabase.calls.append((parts.path, parts.query))
         StubSupabase.last_headers = {k.lower(): v for k, v in self.headers.items()}
         if self.headers.get("apikey") not in {ANON, PUBLISHABLE}:
             self._json(401, {"msg": "Invalid API key"})
             return
+        if parts.path.startswith("/storage/v1/object/"):
+            if not self.headers.get("Authorization", "").startswith("Bearer access-"):
+                self._json(401, {"message": "JWT required"})
+                return
+            StubSupabase.objects[parts.path[len("/storage/v1/object/"):]] = raw
+            self._json(200, {"Key": parts.path})
+            return
+        if parts.path == "/rest/v1/fonts":
+            if not self.headers.get("Authorization", "").startswith("Bearer access-"):
+                self._json(401, {"message": "JWT required"})
+                return
+            row = json.loads(raw.decode() or "{}")
+            StubSupabase.rows = [r for r in StubSupabase.rows
+                                 if (r.get("user_id"), r.get("sha256")) != (row.get("user_id"), row.get("sha256"))]
+            StubSupabase.rows.append(row)
+            self._json(201, {})
+            return
+        body = json.loads(raw.decode() or "{}")
         if parts.path == "/auth/v1/token" and "grant_type=password" in parts.query:
             if body.get("email") == EMAIL and body.get("password") == PASSWORD:
                 self._json(200, self._session())
@@ -88,7 +112,96 @@ class StubSupabase(BaseHTTPRequestHandler):
         self._json(404, {"msg": "not found"})
 
     def do_GET(self):  # noqa: N802
+        parts = urlsplit(self.path)
+        StubSupabase.calls.append((parts.path, parts.query))
+        if parts.path.startswith("/storage/v1/object/"):
+            payload = StubSupabase.objects.get(parts.path[len("/storage/v1/object/"):])
+            if payload is None:
+                self._json(404, {"message": "Object not found"})
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+        if parts.path == "/rest/v1/fonts":
+            self._json(200, StubSupabase.rows)
+            return
         self._json(404, {"msg": "not found"})
+
+    def do_DELETE(self):  # noqa: N802
+        parts = urlsplit(self.path)
+        length = int(self.headers.get("Content-Length") or 0)
+        if length:
+            self.rfile.read(length)
+        StubSupabase.calls.append((parts.path, parts.query))
+        if parts.path.startswith("/storage/v1/object/"):
+            StubSupabase.objects.pop(parts.path[len("/storage/v1/object/"):], None)
+            self._json(200, {"message": "removed"})
+            return
+        if parts.path == "/rest/v1/fonts":
+            want = (parts.query.split("sha256=eq.")[-1] if "sha256=eq." in parts.query else "")
+            StubSupabase.rows = [r for r in StubSupabase.rows if r.get("sha256") != want]
+            self._json(204, {})
+            return
+        self._json(404, {"msg": "not found"})
+
+
+class CloudDefaultsTests(unittest.TestCase):
+    """The shipped project is built in: users never paste a URL or key."""
+
+    def test_settings_ship_with_the_project(self) -> None:
+        from app.config import DEFAULT_CLOUD_KEY, DEFAULT_CLOUD_URL, Settings
+
+        settings = Settings()
+        self.assertEqual(settings.cloud_url, DEFAULT_CLOUD_URL)
+        self.assertEqual(settings.cloud_anon_key, DEFAULT_CLOUD_KEY)
+        self.assertTrue(DEFAULT_CLOUD_URL.startswith("https://"))
+        self.assertIn(".supabase.co", DEFAULT_CLOUD_URL)
+        self.assertTrue(DEFAULT_CLOUD_KEY.startswith("sb_publishable_"))
+
+    def test_blank_values_fall_back_to_the_built_in_project(self) -> None:
+        from app.config import DEFAULT_CLOUD_KEY, DEFAULT_CLOUD_URL, Settings
+
+        clean = Settings(cloud_url="", cloud_anon_key="").sanitized()
+        self.assertEqual(clean.cloud_url, DEFAULT_CLOUD_URL)
+        self.assertEqual(clean.cloud_anon_key, DEFAULT_CLOUD_KEY)
+
+    def test_an_override_still_wins(self) -> None:
+        from app.config import Settings
+
+        clean = Settings(cloud_url="https://other.supabase.co", cloud_anon_key="sb_publishable_x").sanitized()
+        self.assertEqual(clean.cloud_url, "https://other.supabase.co")
+        self.assertEqual(clean.cloud_anon_key, "sb_publishable_x")
+
+    def test_a_fresh_install_reports_configured(self) -> None:
+        dist = Path(tempfile.mkdtemp(prefix="qz-dist-"))
+        data = Path(tempfile.mkdtemp(prefix="qz-data-"))
+        (dist / "index.html").write_text("<!doctype html><title>QASSIMZ FONTs</title>", encoding="utf-8")
+        old = os.environ.get("QASSIMZ_FONTS_DATA_DIR")
+        os.environ["QASSIMZ_FONTS_DATA_DIR"] = str(data)
+        try:
+            server = create_server(dist, token=TOKEN, settings=None, scan_dirs=[data], use_cache=False)
+            start_server(server)
+            port = server.server_address[1]
+            import http.client
+
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+            conn.request("GET", "/api/cloud", headers={"X-QZ-Token": TOKEN})
+            data_json = json.loads(conn.getresponse().read().decode() or "{}")
+            conn.close()
+            server.shutdown()
+            server.server_close()
+            self.assertTrue(data_json["configured"])
+            self.assertFalse(data_json["signed_in"])
+        finally:
+            if old is None:
+                os.environ.pop("QASSIMZ_FONTS_DATA_DIR", None)
+            else:
+                os.environ["QASSIMZ_FONTS_DATA_DIR"] = old
+            shutil.rmtree(dist, ignore_errors=True)
+            shutil.rmtree(data, ignore_errors=True)
 
 
 class CloudClientTests(unittest.TestCase):
@@ -241,6 +354,279 @@ class CloudEndpointTests(unittest.TestCase):
         self.assertEqual(status, 400)
         status, data = self._call("POST", "/api/cloud/config", {"url": self.base, "anon_key": "short"})
         self.assertEqual(status, 400)
+
+
+class CloudFontClientTests(unittest.TestCase):
+    """Upload, list, download and delete against the stub project."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.stub = ThreadingHTTPServer(("127.0.0.1", 0), StubSupabase)
+        threading.Thread(target=cls.stub.serve_forever, daemon=True).start()
+        cls.base = f"http://127.0.0.1:{cls.stub.server_address[1]}"
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.stub.shutdown()
+        cls.stub.server_close()
+
+    def setUp(self) -> None:
+        StubSupabase.objects.clear()
+        StubSupabase.rows.clear()
+        StubSupabase.calls.clear()
+        self.dir = Path(tempfile.mkdtemp(prefix="qz-cloudfiles-"))
+        self.font_dir, self.fonts = make_font_dir()
+        if not self.fonts:
+            self.skipTest("no sample font on this host")
+        self.store = AuthStore(self.dir / "auth.json")
+        self.client = SupabaseCloud(self.base, ANON, store=self.store)
+        self.client.sign_in(EMAIL, PASSWORD)
+        self.record = read_font(self.fonts[0])
+
+    def tearDown(self) -> None:
+        shutil.rmtree(self.dir, ignore_errors=True)
+        shutil.rmtree(self.font_dir, ignore_errors=True)
+
+    def test_upload_writes_object_and_row(self) -> None:
+        self.assertTrue(self.client.upload(self.record))
+        obj = f"user-fonts/user-uuid-1/{self.record.sha256}{self.record.file_ext.lower()}"
+        self.assertIn(obj, StubSupabase.objects)
+        self.assertEqual(len(StubSupabase.rows), 1)
+        row = StubSupabase.rows[0]
+        self.assertEqual(row["sha256"], self.record.sha256)
+        self.assertEqual(row["user_id"], "user-uuid-1")
+        self.assertEqual(row["storage_path"], f"user-uuid-1/{self.record.sha256}{self.record.file_ext.lower()}")
+        self.assertTrue(any("on_conflict" in query for _path, query in StubSupabase.calls))
+
+    def test_upload_needs_a_session(self) -> None:
+        self.client.sign_out()
+        with self.assertRaises(CloudError) as ctx:
+            self.client.upload(self.record)
+        self.assertEqual(ctx.exception.code, "not_signed_in")
+
+    def test_list_returns_uploaded_rows(self) -> None:
+        self.client.upload(self.record)
+        rows = self.client.list_fonts()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["family"], self.record.family_name)
+
+    def test_download_verifies_and_writes_the_file(self) -> None:
+        self.client.upload(self.record)
+        row = self.client.list_fonts()[0]
+        out = self.client.download(row, self.dir / "cache")
+        self.assertTrue(out.is_file())
+        self.assertEqual(out.name, f"{self.record.sha256}{self.record.file_ext.lower()}")
+        self.assertEqual(out.read_bytes(), self.fonts[0].read_bytes())
+        self.assertEqual(read_font(out).sha256, self.record.sha256)
+
+    def test_download_rejects_a_checksum_mismatch(self) -> None:
+        self.client.upload(self.record)
+        row = self.client.list_fonts()[0]
+        obj = f"user-fonts/{row['storage_path']}"
+        StubSupabase.objects[obj] = b"not the font you asked for"
+        with self.assertRaises(CloudError) as ctx:
+            self.client.download(row, self.dir / "cache")
+        self.assertEqual(ctx.exception.code, "checksum_mismatch")
+        self.assertFalse((self.dir / "cache" / f"{self.record.sha256}.ttf").exists())
+
+    def test_download_rejects_a_row_outside_the_account(self) -> None:
+        self.client.upload(self.record)
+        row = dict(self.client.list_fonts()[0])
+        row["storage_path"] = "someone-else/abc.ttf"
+        with self.assertRaises(CloudError) as ctx:
+            self.client.download(row, self.dir / "cache")
+        self.assertEqual(ctx.exception.code, "bad_response")
+
+    def test_download_rejects_a_bad_checksum(self) -> None:
+        with self.assertRaises(CloudError) as ctx:
+            self.client.download({"sha256": "xyz", "storage_path": "user-uuid-1/a.ttf"}, self.dir)
+        self.assertEqual(ctx.exception.code, "bad_response")
+
+    def test_delete_removes_object_and_row(self) -> None:
+        self.client.upload(self.record)
+        row = self.client.list_fonts()[0]
+        self.client.delete(self.record.sha256, row["storage_path"])
+        self.assertEqual(StubSupabase.rows, [])
+        self.assertEqual(StubSupabase.objects, {})
+
+
+class CloudFontEndpointTests(unittest.TestCase):
+    """The /api/cloud/* font routes end to end over HTTP."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.stub = ThreadingHTTPServer(("127.0.0.1", 0), StubSupabase)
+        threading.Thread(target=cls.stub.serve_forever, daemon=True).start()
+        cls.base = f"http://127.0.0.1:{cls.stub.server_address[1]}"
+        cls.data_dir = Path(tempfile.mkdtemp(prefix="qz-clouddata-"))
+        cls.old_data_env = os.environ.get("QASSIMZ_FONTS_DATA_DIR")
+        os.environ["QASSIMZ_FONTS_DATA_DIR"] = str(cls.data_dir)
+        cls.font_dir, cls.fonts = make_font_dir()
+        cls.dist = Path(tempfile.mkdtemp(prefix="qz-dist-"))
+        (cls.dist / "index.html").write_text("<!doctype html><title>QASSIMZ FONTs</title>", encoding="utf-8")
+        cls.server = create_server(cls.dist, token=TOKEN,
+                                   settings=Settings(cloud_url=cls.base, cloud_anon_key=ANON),
+                                   scan_dirs=[cls.font_dir], use_cache=False)
+        start_server(cls.server)
+        cls.port = cls.server.server_address[1]
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.server.shutdown()
+        cls.server.server_close()
+        if cls.old_data_env is None:
+            os.environ.pop("QASSIMZ_FONTS_DATA_DIR", None)
+        else:
+            os.environ["QASSIMZ_FONTS_DATA_DIR"] = cls.old_data_env
+        for path in (cls.dist, cls.font_dir, cls.data_dir):
+            shutil.rmtree(path, ignore_errors=True)
+
+    def setUp(self) -> None:
+        StubSupabase.objects.clear()
+        StubSupabase.rows.clear()
+        self._call("POST", "/api/cloud/sign_out", {})
+
+    def _call(self, method: str, path: str, payload: dict | None = None):
+        import http.client
+
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        headers = {"X-QZ-Token": TOKEN}
+        body = None
+        if payload is not None:
+            body = json.dumps(payload).encode()
+            headers["Content-Type"] = "application/json"
+            headers["Origin"] = f"http://127.0.0.1:{self.port}"
+        conn.request(method, path, body=body, headers=headers)
+        response = conn.getresponse()
+        data = json.loads(response.read().decode() or "{}")
+        conn.close()
+        return response.status, data
+
+    def _sign_in(self) -> None:
+        status, data = self._call("POST", "/api/cloud/sign_in", {"email": EMAIL, "password": PASSWORD})
+        self.assertEqual(status, 200, data)
+
+    def test_font_list_needs_a_session(self) -> None:
+        status, data = self._call("GET", "/api/cloud/fonts")
+        self.assertEqual(status, 401, data)
+        self.assertEqual(data["error"], "not_signed_in")
+
+    def test_sync_up_uploads_the_library_once(self) -> None:
+        if not self.fonts:
+            self.skipTest("no sample font on this host")
+        self._sign_in()
+        status, data = self._call("POST", "/api/cloud/sync_up", {})
+        self.assertEqual(status, 200, data)
+        self.assertEqual(data["total"], len(self.fonts))
+        self.assertEqual(data["uploaded"], len(self.fonts))
+        self.assertEqual(data["failed"], [])
+        status, data = self._call("POST", "/api/cloud/sync_up", {})
+        self.assertEqual(status, 200, data)
+        self.assertEqual(data["uploaded"], 0)
+        self.assertEqual(data["skipped"], len(self.fonts))
+
+    def test_cloud_list_then_delete(self) -> None:
+        if not self.fonts:
+            self.skipTest("no sample font on this host")
+        self._sign_in()
+        self._call("POST", "/api/cloud/sync_up", {})
+        status, data = self._call("GET", "/api/cloud/fonts")
+        self.assertEqual(status, 200, data)
+        self.assertEqual(data["count"], len(self.fonts))
+        row = data["fonts"][0]
+        status, data = self._call("POST", "/api/cloud/delete",
+                                  {"sha256": row["sha256"], "storage_path": row["storage_path"]})
+        self.assertEqual(status, 200, data)
+        status, data = self._call("GET", "/api/cloud/fonts")
+        self.assertEqual(data["count"], len(self.fonts) - 1)
+
+    def _raw(self, path: str, token: str | None = TOKEN):
+        import http.client
+
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=15)
+        suffix = f"?t={token}" if token else ""
+        conn.request("GET", f"{path}{suffix}")
+        response = conn.getresponse()
+        body = response.read()
+        status = response.status
+        conn.close()
+        return status, body
+
+    def test_preview_streams_the_file_without_writing_it(self) -> None:
+        if not self.fonts:
+            self.skipTest("no sample font on this host")
+        self._sign_in()
+        self._call("POST", "/api/cloud/sync_up", {})
+        row = self._call("GET", "/api/cloud/fonts")[1]["fonts"][0]
+        cache = self.data_dir / "cloud"
+        shutil.rmtree(cache, ignore_errors=True)
+        status, body = self._raw(f"/cloud-font-file/{row['sha256']}")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(body), row["size_bytes"])
+        source = next(f for f in self.fonts if hashlib.sha256(f.read_bytes()).hexdigest() == row["sha256"])
+        self.assertEqual(body, source.read_bytes())
+        self.assertFalse((cache / f"{row['sha256']}.ttf").exists(), "preview must not cache the file")
+        self.assertFalse((cache / f"{row['sha256']}.otf").exists(), "preview must not cache the file")
+
+    def test_preview_needs_the_session_token(self) -> None:
+        status, _body = self._raw("/cloud-font-file/" + "a" * 64, token=None)
+        self.assertEqual(status, 403)
+
+    def test_preview_rejects_a_bad_checksum(self) -> None:
+        self._sign_in()
+        status, _body = self._raw("/cloud-font-file/not-a-hash")
+        self.assertEqual(status, 400)
+
+    def test_preview_of_a_font_outside_the_cloud_is_a_clean_error(self) -> None:
+        self._sign_in()
+        status, body = self._raw("/cloud-font-file/" + "c" * 64)
+        self.assertEqual(status, 400)
+        self.assertEqual(json.loads(body.decode())["error"], "font_not_in_cloud")
+
+    def test_single_upload_route(self) -> None:
+        if not self.fonts:
+            self.skipTest("no sample font on this host")
+        self._sign_in()
+        local = self._call("GET", "/api/fonts")[1]["fonts"][0]
+        status, data = self._call("POST", "/api/cloud/upload", {"sha256": local["sha256"]})
+        self.assertEqual(status, 200, data)
+        self.assertEqual(self._call("GET", "/api/cloud/fonts")[1]["count"], 1)
+        status, data = self._call("POST", "/api/cloud/upload", {"sha256": "b" * 64})
+        self.assertEqual(status, 404)
+        self.assertEqual(data["error"], "font_not_found")
+
+    def test_the_download_route_is_gone(self) -> None:
+        self._sign_in()
+        status, data = self._call("POST", "/api/cloud/download", {"sha256": "a" * 64})
+        self.assertEqual(status, 404)
+        self.assertEqual(data["error"], "not_found")
+
+    def test_install_validates_the_checksum_argument(self) -> None:
+        self._sign_in()
+        status, data = self._call("POST", "/api/cloud/install", {"sha256": "nope"})
+        self.assertEqual(status, 400)
+        self.assertEqual(data["error"], "bad_sha256")
+
+    def test_install_of_an_unknown_font_is_a_clean_error(self) -> None:
+        self._sign_in()
+        status, data = self._call("POST", "/api/cloud/install", {"sha256": "a" * 64})
+        self.assertEqual(status, 400)
+        self.assertEqual(data["error"], "font_not_in_cloud")
+
+    def test_install_from_cloud_is_windows_only(self) -> None:
+        if not self.fonts:
+            self.skipTest("no sample font on this host")
+        self._sign_in()
+        self._call("POST", "/api/cloud/sync_up", {})
+        row = self._call("GET", "/api/cloud/fonts")[1]["fonts"][0]
+        status, data = self._call("POST", "/api/cloud/install", {"sha256": row["sha256"]})
+        if sys.platform == "win32":
+            self.assertEqual(status, 200, data)
+            self.assertTrue(data["installed"])
+        else:
+            self.assertEqual(status, 501, data)
+            self.assertEqual(data["error"], "unsupported_platform")
+
 
 
 if __name__ == "__main__":

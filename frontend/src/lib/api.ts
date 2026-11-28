@@ -1,4 +1,13 @@
-import type { CloudAuthResult, CloudStatus, FontsResponse, InstallResult, Settings } from "./types";
+import type {
+  CloudAuthResult,
+  CloudFontsResponse,
+  CloudInstallResult,
+  CloudStatus,
+  CloudUploadResult,
+  FontsResponse,
+  InstallResult,
+  Settings,
+} from "./types";
 
 const SESSION_KEY = "qz.session_token";
 const params = new URLSearchParams(window.location.search);
@@ -95,5 +104,32 @@ export const api = {
   cloudSignUp: (email: string, password: string) =>
     post<CloudAuthResult>("/api/cloud/sign_up", { email, password }),
   cloudSignOut: () => post<CloudStatus & { ok: boolean }>("/api/cloud/sign_out", {}),
+  cloudFonts: () => request<CloudFontsResponse>("/api/cloud/fonts"),
+  cloudSyncUp: () => post<CloudUploadResult>("/api/cloud/sync_up", {}),
+  cloudUpload: (sha256: string) => post<{ ok: boolean }>("/api/cloud/upload", { sha256 }),
+  cloudInstall: (sha256: string) => post<CloudInstallResult>("/api/cloud/install", { sha256 }),
+  cloudFontBlob: async (sha256: string): Promise<Blob> => {
+    if (!sessionToken) {
+      throw new ApiError("no_session", "No local session token. Launch the app from QASSIMZ FONTs.");
+    }
+    const response = await fetch(`/cloud-font-file/${sha256}?t=${encodeURIComponent(sessionToken)}`, {
+      cache: "no-store",
+    });
+    if (!response.ok) {
+      let code = "cloud_error";
+      let message = response.statusText;
+      try {
+        const body = (await response.json()) as { error?: string; message?: string };
+        code = body?.error ?? code;
+        message = body?.message ?? message;
+      } catch {
+        // the body was not JSON; keep the status text
+      }
+      throw new ApiError(code, message, response.status);
+    }
+    return response.blob();
+  },
+  cloudDelete: (sha256: string, storagePath: string) =>
+    post<{ ok: boolean; deleted: string }>("/api/cloud/delete", { sha256, storage_path: storagePath }),
   quit: () => post<{ ok: boolean }>("/api/quit", {}),
 };

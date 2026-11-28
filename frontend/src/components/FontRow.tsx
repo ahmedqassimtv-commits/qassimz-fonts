@@ -21,6 +21,7 @@ interface FontRowProps {
   variant: FontRowVariant;
   onInstall: () => void;
   onUpload: () => void;
+  uploading: boolean;
   onUninstall: () => void;
   onPreview: () => void;
   onReveal: () => void;
@@ -39,6 +40,7 @@ export function FontRow({
   variant,
   onInstall,
   onUpload,
+  uploading,
   onUninstall,
   onPreview,
   onReveal,
@@ -140,15 +142,16 @@ export function FontRow({
               {busy ? t.installing : t.install}
             </button>
           )}
-          {!installed && tab === "local" && (
+          {tab === "local" && (
             <button
               type="button"
               className="qz-btn h-7 px-2.5 text-[11.5px]"
+              disabled={uploading}
               onClick={onUpload}
               title={t.uploadToAccount}
             >
               <Upload size={12} />
-              {t.uploadToAccount}
+              {uploading ? t.uploadingOne : t.uploadToAccount}
             </button>
           )}
           <button
