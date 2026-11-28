@@ -217,10 +217,19 @@ class ServerTests(unittest.TestCase):
             self.assertIn(key, first)
         self.assertIsInstance(first["installed"], bool)
 
-    def test_sync_requires_sign_in(self) -> None:
+    def test_sync_is_not_implemented(self) -> None:
+        # The old stub answered {"ok": True, "uploaded": 0} for work it never
+        # did. /api/sync must never claim success again, signed in or not.
         status, _, body = self.post_json("/api/sync", {})
-        self.assertEqual(status, 401)
-        self.assertEqual(json.loads(body)["error"], "not_signed_in")
+        self.assertEqual(status, 501)
+        payload = json.loads(body)
+        self.assertFalse(payload["ok"])
+        self.assertEqual(payload["error"], "sync_not_implemented")
+
+    def test_sync_get_is_unknown(self) -> None:
+        # The dead GET branch is gone; /api/sync was never a GET route.
+        status, _, _ = self.request("GET", "/api/sync", headers=self.auth())
+        self.assertEqual(status, 404)
 
     def test_health(self) -> None:
         status, _, body = self.request("GET", "/api/health", headers=self.auth())

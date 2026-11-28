@@ -94,7 +94,6 @@ export default function App() {
     };
   }, []);
   const [syncing, setSyncing] = useState(false);
-  const [syncProgress, setSyncProgress] = useState(0);
 
   const t = strings(lang);
   const hydrated = useRef(false);
@@ -260,27 +259,30 @@ export default function App() {
   }, [t, toast]);
 
   const syncFonts = useCallback(async () => {
+    // The real bulk upload: POST /api/cloud/sync_up returns the actual
+    // total/uploaded/skipped/failed counts. The old /api/sync endpoint
+    // answered ok: True without doing anything — never call it again.
+    // No fake progress timer: the upload is one request, so the button
+    // just shows an honest busy state until the real result arrives.
     setSyncing(true);
-    setSyncProgress(6);
-    const ticker = window.setInterval(() => {
-      setSyncProgress((value) => Math.min(92, value + 7));
-    }, 220);
     try {
-      const result = await api.sync();
-      setSyncProgress(100);
-      toast("success", `${t.syncDone} · ${result.uploaded}`);
+      const result = await api.cloudSyncUp();
+      if (result.failed.length > 0) {
+        toast("error", `${t.syncFailed} · ${result.failed.length}`);
+      } else if (result.uploaded === 0 && result.total > 0) {
+        toast("success", t.cloudAllSynced);
+      } else {
+        toast("success", `${t.syncDone} · ${result.uploaded}/${result.total}`);
+      }
     } catch (err) {
-      if (err instanceof ApiError && err.code === "not_signed_in") {
+      if (err instanceof ApiError && (err.code === "not_signed_in" || err.code === "not_configured")) {
         toast("info", t.syncNeedSignIn);
+        setTab("cloud");
       } else {
         toast("error", err instanceof ApiError ? err.message : String(err));
       }
     } finally {
-      window.clearInterval(ticker);
-      window.setTimeout(() => {
-        setSyncing(false);
-        setSyncProgress(0);
-      }, 500);
+      setSyncing(false);
     }
   }, [t, toast]);
 
@@ -479,7 +481,6 @@ export default function App() {
               scanning={scanning}
               onRescan={() => void rescan()}
               syncing={syncing}
-              syncProgress={syncProgress}
               onSync={() => void syncFonts()}
               onOpenPalette={() => setPaletteOpen(true)}
             />

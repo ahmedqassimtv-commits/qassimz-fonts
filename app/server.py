@@ -370,8 +370,6 @@ class QZRequestHandler(BaseHTTPRequestHandler):
             })
         elif path == "/api/fonts":
             self._json({"ok": True, **self.ctx.snapshot()})
-        elif path == "/api/sync":
-            self._handle_sync()
         elif path == "/api/cloud/config":
             self._handle_cloud_config(payload)
         elif path == "/api/cloud/sign_in":
@@ -663,16 +661,17 @@ class QZRequestHandler(BaseHTTPRequestHandler):
         self._json({"ok": True, **result})
 
     def _handle_sync(self) -> None:
-        """One-click upload of local fonts to the signed-in account."""
-        try:
-            session = self.ctx.auth_store().load_session()
-        except Exception:
-            session = None
-        if not session or not session.get("access_token"):
-            self._error(HTTPStatus.UNAUTHORIZED, "not_signed_in",
-                        "Sign in to sync your fonts with your account")
-            return
-        self._json({"ok": True, "uploaded": 0, "pending": 0})
+        """Legacy one-click sync endpoint — intentionally unimplemented.
+
+        This used to answer {"ok": True, "uploaded": 0, "pending": 0} after
+        only checking the sign-in, i.e. a fake success for work that never
+        happened. It must never return ok: True again. The real bulk upload
+        is POST /api/cloud/sync_up, which the sync button calls now. The
+        route stays registered so old clients get an honest 501 instead of
+        a silent 404 or a lie.
+        """
+        self._error(HTTPStatus.NOT_IMPLEMENTED, "sync_not_implemented",
+                    "المزامنة من هذا الزر غير متاحة بعد — استخدم تبويب السحابة")
 
     def _require_font(self, payload: dict[str, Any]) -> FontRecord | None:
         sha = str(payload.get("sha256", "")).strip().lower()

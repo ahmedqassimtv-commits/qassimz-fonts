@@ -130,12 +130,20 @@ class SupabaseAuth:
                 detail = exc.read()
             except Exception:  # pragma: no cover - body already consumed
                 pass
-            raise self._error_from(exc.code, detail) from None
+            err = self._error_from(exc.code, detail)
+            # Log the failure (code + path + status only — never headers or
+            # bodies, so no token or key can reach the log; the redaction
+            # filter in logging_setup.py stays as a second line of defence).
+            LOGGER.warning("cloud request failed: %s %s -> %s", method, path, err.code)
+            raise err from None
         except urllib.error.URLError as exc:
+            LOGGER.warning("cloud request failed: %s %s -> network", method, path)
             raise CloudError("network", f"Cannot reach the cloud project: {exc.reason}") from None
         except TimeoutError:
+            LOGGER.warning("cloud request failed: %s %s -> network", method, path)
             raise CloudError("network", "The cloud project did not answer in time") from None
         except ValueError:
+            LOGGER.warning("cloud request failed: %s %s -> bad_response", method, path)
             raise CloudError("bad_response", "The cloud project returned an unreadable answer") from None
 
     @staticmethod

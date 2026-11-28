@@ -115,6 +115,7 @@ export interface Strings {
   syncing: string;
   syncNeedSignIn: string;
   syncDone: string;
+  syncFailed: string;
   uploadToAccount: string;
   uploadingOne: string;
   uploadedOne: string;
@@ -264,6 +265,7 @@ const ar: Strings = {
   syncing: "جارٍ المزامنة…",
   syncNeedSignIn: "سجّل الدخول أولاً لمزامنة خطوطك",
   syncDone: "تمت مزامنة خطوطك",
+  syncFailed: "تعذّر رفع بعض الخطوط",
   uploadToAccount: "رفع للحساب",
   uploadingOne: "جارٍ الرفع…",
   uploadedOne: "اترفع للحساب",
@@ -413,6 +415,7 @@ const en: Strings = {
   syncing: "Syncing…",
   syncNeedSignIn: "Sign in first to sync your fonts",
   syncDone: "Fonts synced",
+  syncFailed: "Some fonts failed to upload",
   uploadToAccount: "Upload to account",
   uploadingOne: "Uploading…",
   uploadedOne: "Uploaded to your account",

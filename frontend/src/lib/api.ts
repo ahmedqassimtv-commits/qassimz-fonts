@@ -93,7 +93,6 @@ export const api = {
   install: (sha256: string) => post<{ ok: boolean; result: InstallResult }>("/api/install", { sha256 }),
   uninstall: (sha256: string) => post<{ ok: boolean }>("/api/uninstall", { sha256 }),
   reveal: (sha256: string) => post<{ ok: boolean }>("/api/reveal", { sha256 }),
-  sync: () => post<{ ok: boolean; uploaded: number; pending: number }>("/api/sync", {}),
   saveSettings: (patch: Partial<Settings>) =>
     post<{ ok: boolean; settings: Settings }>("/api/settings", { settings: patch }),
   cloudStatus: () => request<CloudStatus & { ok: boolean }>("/api/cloud"),

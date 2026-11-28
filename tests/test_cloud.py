@@ -246,6 +246,16 @@ class CloudClientTests(unittest.TestCase):
         self.assertEqual(ctx.exception.code, "invalid_credentials")
         self.assertFalse(self.client.status()["signed_in"])
 
+    def test_failed_cloud_request_is_logged(self) -> None:
+        # Cloud failures must reach the "qassimz.fonts.cloud" logger (codes
+        # and paths only — never tokens or bodies) so a failed sync leaves
+        # a trace in qassimz-fonts.log.
+        with self.assertLogs("qassimz.fonts.cloud", level="WARNING") as logs:
+            with self.assertRaises(CloudError):
+                self.client.sign_in(EMAIL, "wrong-password")
+        self.assertTrue(any("invalid_credentials" in line for line in logs.output))
+        self.assertFalse(any("wrong-password" in line for line in logs.output))
+
     def test_sign_up_reports_existing_account(self) -> None:
         with self.assertRaises(CloudError) as ctx:
             self.client.sign_up("taken@example.com", PASSWORD)
@@ -524,6 +534,32 @@ class CloudFontEndpointTests(unittest.TestCase):
         self.assertEqual(status, 200, data)
         self.assertEqual(data["uploaded"], 0)
         self.assertEqual(data["skipped"], len(self.fonts))
+
+    def test_sync_up_success_means_real_uploads(self) -> None:
+        """Any ok: True from a sync must mean fonts really reached the cloud.
+
+        The old /api/sync stub reported success with zero uploads; this pins
+        the opposite contract on the real route — every reported upload is
+        backed by one stored object and one stored row in the stub project.
+        """
+        if not self.fonts:
+            self.skipTest("no sample font on this host")
+        self._sign_in()
+        status, data = self._call("POST", "/api/cloud/sync_up", {})
+        self.assertEqual(status, 200, data)
+        self.assertTrue(data["ok"])
+        self.assertEqual(data["uploaded"], len(self.fonts))
+        self.assertEqual(len(StubSupabase.objects), len(self.fonts))
+        self.assertEqual(len(StubSupabase.rows), len(self.fonts))
+        expected = {record.sha256 for record in self.server.context.scan.fonts}
+        self.assertEqual({row["sha256"] for row in StubSupabase.rows}, expected)
+
+    def test_legacy_sync_never_claims_success(self) -> None:
+        """The retired /api/sync route answers 501, never a fake ok: True."""
+        status, data = self._call("POST", "/api/sync", {})
+        self.assertEqual(status, 501, data)
+        self.assertFalse(data["ok"])
+        self.assertEqual(data["error"], "sync_not_implemented")
 
     def test_cloud_list_then_delete(self) -> None:
         if not self.fonts:

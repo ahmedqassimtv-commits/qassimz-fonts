@@ -21,7 +21,6 @@ interface SpecimenControlDockProps {
   scanning: boolean;
   onRescan: () => void;
   syncing: boolean;
-  syncProgress: number;
   onSync: () => void;
   onOpenPalette: () => void;
 }
@@ -44,7 +43,6 @@ export function SpecimenControlDock({
   scanning,
   onRescan,
   syncing,
-  syncProgress,
   onSync,
   onOpenPalette,
 }: SpecimenControlDockProps) {
@@ -133,18 +131,10 @@ export function SpecimenControlDock({
             </button>
             <button type="button" className="qz-btn" data-variant="primary" onClick={onSync} disabled={syncing}>
               <CloudUpload size={12} className={syncing ? "animate-pulse" : ""} />
-              {syncing ? `${t.syncing} ${syncProgress}%` : t.sync}
+              {syncing ? t.syncing : t.sync}
             </button>
           </div>
         </div>
-        {syncing && (
-          <div className="h-[2px] w-full" style={{ background: "var(--line)" }}>
-            <div
-              className="h-full transition-[width] duration-300"
-              style={{ width: `${syncProgress}%`, background: "var(--accent)" }}
-            />
-          </div>
-        )}
       </div>
     </section>
   );
