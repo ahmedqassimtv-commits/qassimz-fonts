@@ -232,7 +232,6 @@ export default function SplashApp() {
               <line x1="16" y1="276" x2="286" y2="276" />
             </g>
             <line x1="16" y1="236" x2="286" y2="236" stroke="#F59E0B" strokeOpacity="0.24" strokeWidth="0.75" />
-            <rect x="16" y="234.5" width="10" height="3" fill="#F59E0B" fillOpacity="0.85" />
 
             <motion.g
               animate={reduce ? undefined : { y: [0, -5, 0] }}
