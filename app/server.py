@@ -460,8 +460,10 @@ class QZRequestHandler(BaseHTTPRequestHandler):
         except CloudError as exc:
             self._error(HTTPStatus.BAD_REQUEST, exc.code, exc.message)
             return
-        if len(key) < 40:
-            self._error(HTTPStatus.BAD_REQUEST, "bad_config", "That does not look like a Supabase anon key")
+        looks_valid = key.startswith("sb_publishable_") or (key.startswith("eyJ") and len(key) >= 40)
+        if not looks_valid:
+            self._error(HTTPStatus.BAD_REQUEST, "bad_config",
+                        "That does not look like a Supabase anon or publishable key")
             return
         self.ctx.settings = merge_settings(self.ctx.settings, {"cloud_url": url, "cloud_anon_key": key})
         save_settings(self.ctx.settings)

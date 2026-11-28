@@ -76,7 +76,11 @@ class SupabaseAuth:
         self.base = normalize_url(url)
         self.anon_key = (anon_key or "").strip()
         if not self.anon_key:
-            raise CloudError("not_configured", "Cloud anon key is empty")
+            raise CloudError("not_configured", "Cloud key is empty")
+        # Supabase is retiring the legacy anon JWT in favour of sb_publishable_*.
+        # Both are public client keys; the publishable form is also sent as the
+        # bearer token, which is what the new key model expects.
+        self.publishable = self.anon_key.startswith("sb_publishable_")
         self.store = store or AuthStore()
 
     # ---------- transport ----------
@@ -100,6 +104,8 @@ class SupabaseAuth:
             headers["Content-Type"] = "application/json"
         if bearer:
             headers["Authorization"] = f"Bearer {bearer}"
+        elif self.publishable:
+            headers["Authorization"] = f"Bearer {self.anon_key}"
         request = urllib.request.Request(url, data=data, headers=headers, method=method)
         try:
             with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:

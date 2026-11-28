@@ -20,7 +20,8 @@ from app.server import create_server, start_server
 from app.supabase_sync import CloudError, SupabaseAuth, normalize_url
 
 TOKEN = "test-token-cloud-1234567890"
-ANON = "anon-key-for-tests-0123456789abcdef0123456789abcdef"
+ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsInRlc3QiOjF9.c2lnbmF0dXJlLXRlc3Q"
+PUBLISHABLE = "sb_publishable_test_0123456789abcdef"
 EMAIL = "ahmed@example.com"
 PASSWORD = "correct-horse-battery"
 
@@ -30,6 +31,7 @@ class StubSupabase(BaseHTTPRequestHandler):
 
     protocol_version = "HTTP/1.1"
     calls: list[tuple[str, str]] = []
+    last_headers: dict = {}
 
     def log_message(self, *args):  # keep test output clean
         return
@@ -56,7 +58,8 @@ class StubSupabase(BaseHTTPRequestHandler):
         raw = self.rfile.read(length) if length else b"{}"
         body = json.loads(raw.decode() or "{}")
         StubSupabase.calls.append((parts.path, parts.query))
-        if self.headers.get("apikey") != ANON:
+        StubSupabase.last_headers = {k.lower(): v for k, v in self.headers.items()}
+        if self.headers.get("apikey") not in {ANON, PUBLISHABLE}:
             self._json(401, {"msg": "Invalid API key"})
             return
         if parts.path == "/auth/v1/token" and "grant_type=password" in parts.query:
@@ -148,6 +151,13 @@ class CloudClientTests(unittest.TestCase):
         result = self.client.sign_out()
         self.assertFalse(result["signed_in"])
         self.assertIsNone(self.client.access_token())
+
+    def test_publishable_key_is_sent_as_bearer(self) -> None:
+        client = SupabaseAuth(self.base, PUBLISHABLE, store=self.store)
+        result = client.sign_in(EMAIL, PASSWORD)
+        self.assertTrue(result["signed_in"])
+        self.assertEqual(StubSupabase.last_headers.get("apikey"), PUBLISHABLE)
+        self.assertEqual(StubSupabase.last_headers.get("authorization"), f"Bearer {PUBLISHABLE}")
 
     def test_wrong_anon_key_is_rejected(self) -> None:
         client = SupabaseAuth(self.base, "x" * 48, store=self.store)
