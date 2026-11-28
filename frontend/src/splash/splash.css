@@ -120,11 +120,23 @@ body {
   margin: 0;
 }
 
-.qz-splash__title span {
-  display: block;
+.qz-splash__title-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
 }
 
-.qz-splash__title span + span {
+[dir="rtl"] .qz-splash__title-line {
+  justify-content: flex-end;
+}
+
+.qz-splash__title-q {
+  display: inline-block;
+  transform-origin: left bottom;
+}
+
+.qz-splash__title-sub {
+  display: block;
   color: var(--qz-splash-muted);
   font-weight: 600;
 }

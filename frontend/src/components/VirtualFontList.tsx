@@ -62,9 +62,9 @@ export function VirtualFontList({
   return (
     <div
       ref={parentRef}
-      className="qz-scroll-fade relative z-10 min-h-0 flex-1 overflow-y-auto px-5 pb-12 pt-3"
+      className="qz-scroll-fade relative z-10 min-h-0 flex-1 overflow-y-auto px-5 pt-3"
     >
-      <div style={{ height: virtualizer.getTotalSize(), position: "relative", width: "100%" }}>
+      <div style={{ height: virtualizer.getTotalSize() + 56, position: "relative", width: "100%", paddingBottom: 56 }}>
         {virtualizer.getVirtualItems().map((item) => {
           const start = item.index * columns;
           const slice = fonts.slice(start, start + columns);

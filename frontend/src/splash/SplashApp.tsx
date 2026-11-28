@@ -136,10 +136,36 @@ export default function SplashApp() {
         </motion.div>
 
         <div className="qz-splash__title-wrap">
-          <motion.h1 className="qz-splash__title" {...enter(0.12)}>
-            <span>{t.line1}</span>
-            <span>{t.line2}</span>
-          </motion.h1>
+          <h1 className="qz-splash__title">
+            <span className="qz-splash__title-line" dir="ltr">
+              <motion.span
+                className="qz-splash__title-q"
+                initial={reduce ? false : { opacity: 0, scale: 0.85, rotate: -6 }}
+                animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                transition={{ duration: 0.28, ease, delay: reduce ? 0 : 0.1 }}
+                style={{ willChange: "transform, opacity" }}
+              >
+                Q
+              </motion.span>
+              <motion.span
+                initial={reduce ? false : { opacity: 0, clipPath: "inset(0 100% 0 0%)" }}
+                animate={{ opacity: 1, clipPath: "inset(0 0% 0 0%)" }}
+                transition={{ duration: 0.26, ease, delay: reduce ? 0 : 0.26 }}
+                style={{ willChange: "transform, opacity" }}
+              >
+                ASSIMZ
+              </motion.span>
+            </span>
+            <motion.span
+              className="qz-splash__title-sub"
+              initial={reduce ? false : { opacity: 0, clipPath: "inset(0 100% 0 0%)" }}
+              animate={{ opacity: 1, clipPath: "inset(0 0% 0 0%)" }}
+              transition={{ duration: 0.24, ease, delay: reduce ? 0 : 0.4 }}
+              style={{ willChange: "transform, opacity" }}
+            >
+              {t.line2}
+            </motion.span>
+          </h1>
         </div>
 
         <motion.div className="qz-splash__status" {...enter(0.2)}>

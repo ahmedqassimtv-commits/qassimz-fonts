@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { m } from "motion/react";
+import { m, useReducedMotion } from "motion/react";
 import { CircleUserRound, Minus, Moon, Square, Sun, X } from "lucide-react";
 import type { Lang, Tab, Theme } from "../lib/types";
 import type { Strings } from "../lib/i18n";
@@ -20,6 +20,69 @@ interface TitlebarProps {
 }
 
 const tabs: Tab[] = ["cloud", "local", "collections"];
+
+
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+/** QASSIMZ FONTs lockup: the Q lands first, then the rest reveals from behind it. */
+function BrandLockup({ lang }: { lang: Lang }) {
+  const reduce = useReducedMotion();
+  const base = { opacity: 1, x: 0, scale: 1, rotate: 0, clipPath: "inset(0 0% 0 0%)" };
+  const hiddenFrom = (from: string) => (reduce ? base : { opacity: 0, clipPath: from });
+
+  if (lang === "ar") {
+    return (
+      <div className="flex items-baseline gap-1.5" dir="rtl">
+        <m.span
+          className="inline-block text-[13px] font-semibold tracking-[0.01em]"
+          initial={hiddenFrom("inset(0 0 0 100%)")}
+          animate={{ ...base, transition: { duration: 0.24, ease: EASE } }}
+          style={{ willChange: "transform, opacity" }}
+        >
+          قاسمز
+        </m.span>
+        <m.span
+          className="inline-block text-[10.5px] font-medium tracking-[0.16em] text-muted"
+          dir="ltr"
+          initial={hiddenFrom("inset(0 0 0 100%)")}
+          animate={{ ...base, transition: { duration: 0.22, delay: 0.16, ease: EASE } }}
+          style={{ willChange: "transform, opacity" }}
+        >
+          FONTs
+        </m.span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-baseline" dir="ltr">
+      <m.span
+        className="inline-block origin-left text-[13px] font-semibold tracking-[0.01em]"
+        initial={reduce ? base : { opacity: 0, scale: 0.85, rotate: -6 }}
+        animate={{ ...base, transition: { duration: 0.26, ease: EASE } }}
+        style={{ willChange: "transform, opacity" }}
+      >
+        Q
+      </m.span>
+      <m.span
+        className="inline-block text-[13px] font-semibold tracking-[0.01em]"
+        initial={hiddenFrom("inset(0 100% 0 0%)")}
+        animate={{ ...base, transition: { duration: 0.24, delay: 0.18, ease: EASE } }}
+        style={{ willChange: "transform, opacity" }}
+      >
+        ASSIMZ
+      </m.span>
+      <m.span
+        className="inline-block text-[10.5px] font-medium tracking-[0.16em] text-muted"
+        initial={hiddenFrom("inset(0 100% 0 0%)")}
+        animate={{ ...base, transition: { duration: 0.22, delay: 0.3, ease: EASE } }}
+        style={{ willChange: "transform, opacity" }}
+      >
+        &nbsp;FONTs
+      </m.span>
+    </div>
+  );
+}
 
 export function Titlebar({
   t,
@@ -46,13 +109,7 @@ export function Titlebar({
           className="h-[30px] w-[30px] shrink-0 select-none"
           draggable={false}
         />
-        <div className="flex items-baseline gap-1.5" dir={lang === "ar" ? "rtl" : "ltr"}>
-          <span className="text-[13px] font-semibold tracking-[0.01em]">{lang === "ar" ? "قاسمز" : "QASSIMZ"}</span>
-          <span className="text-[9px] text-muted">•</span>
-          <span className="text-[10.5px] font-medium tracking-[0.16em] text-muted" dir="ltr">
-            FONTs
-          </span>
-        </div>
+        <BrandLockup lang={lang} />
       </div>
 
       {/* tabs, optically centred */}
