@@ -97,11 +97,13 @@ export function FontRow({
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <h3 className="truncate text-[13.5px] font-semibold tracking-[0.01em]" dir="auto">
-              {font.family_name}
-            </h3>
-            <span className="truncate text-[12px] text-muted" dir="auto">
-              {font.style_name}
+            <span className="inline-flex items-baseline gap-x-1.5 min-w-0" dir="ltr">
+              <h3 className="truncate text-[13.5px] font-semibold tracking-[0.01em]">
+                {font.family_name}
+              </h3>
+              <span className="truncate text-[12px] text-muted">
+                {font.style_name}
+              </span>
             </span>
             {font.license_badge !== "unknown" && (
               <span className="rounded border border-line px-1.5 py-[1px] text-[11px] text-muted">

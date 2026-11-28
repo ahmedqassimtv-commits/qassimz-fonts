@@ -1,10 +1,23 @@
 import type { FontsResponse, InstallResult, Settings } from "./types";
 
+const SESSION_KEY = "qz.session_token";
 const params = new URLSearchParams(window.location.search);
-const initialToken = params.get("t") ?? "";
+const urlToken = params.get("t") ?? "";
 
-// Keep the session token in memory only, and strip it from the visible URL.
-if (initialToken) {
+let storedToken = "";
+try {
+  if (urlToken) {
+    sessionStorage.setItem(SESSION_KEY, urlToken);
+    storedToken = urlToken;
+  } else {
+    storedToken = sessionStorage.getItem(SESSION_KEY) ?? "";
+  }
+} catch {
+  storedToken = urlToken;
+}
+
+// Keep the session token in sessionStorage (cleared on window close) and strip it from the visible URL.
+if (urlToken) {
   params.delete("t");
   const query = params.toString();
   window.history.replaceState(
@@ -14,7 +27,7 @@ if (initialToken) {
   );
 }
 
-export const sessionToken = initialToken;
+export const sessionToken = storedToken;
 export const hasSession = Boolean(sessionToken);
 
 export class ApiError extends Error {

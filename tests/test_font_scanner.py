@@ -87,7 +87,10 @@ class ScanTests(unittest.TestCase):
         self.assertEqual(result.duplicates, 1)
 
     def test_system_filter_hides_default_windows_families(self) -> None:
-        fake_system = frozenset({"dejavu sans", "noto sans arabic", "liberation sans"})
+        baseline = scan_fonts([self.dir], include_system=True)
+        fake_system = frozenset(f.family_name.casefold() for f in baseline.fonts) | {
+            "dejavu sans", "dejavu serif", "noto sans arabic", "liberation sans"
+        }
         with mock.patch.object(font_scanner, "SYSTEM_FONT_FAMILIES", fake_system):
             result = scan_fonts([self.dir], include_system=False)
         self.assertEqual(result.fonts, [])
