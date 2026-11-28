@@ -55,7 +55,8 @@ export default function SplashApp() {
 
   useEffect(() => {
     const root = document.documentElement;
-    root.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+    // Arabic keeps the same left-to-right composition as English; only the strings change.
+    root.setAttribute("dir", "ltr");
     root.setAttribute("lang", lang);
     root.setAttribute("data-theme", theme);
     root.style.background = theme === "light" ? "#F7F6F2" : "#111215";
@@ -127,7 +128,6 @@ export default function SplashApp() {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: reduce ? 0 : 0.2 }}
-      style={{ flexDirection: lang === "ar" ? "row-reverse" : "row" }}
     >
       <div className="qz-splash__info">
         <motion.div className="qz-splash__brand" {...enter(0.05)}>
@@ -184,7 +184,7 @@ export default function SplashApp() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduce ? 0 : 0.3, ease }}
           >
-            {t.status[stage]}
+            <span dir="auto">{t.status[stage]}</span>
           </motion.p>
           <div className="qz-splash__track">
             <motion.div
@@ -195,14 +195,14 @@ export default function SplashApp() {
             />
           </div>
           <div className="qz-splash__meta" style={{ marginTop: 10 }}>
-            <span>{t.rights}</span>
+            <span dir="auto">{t.rights}</span>
             <span dir="auto">{t.version}</span>
           </div>
         </motion.div>
 
         <motion.div className="qz-splash__footer" {...enter(0.28)}>
           <img className="qz-splash__suite" src="./suite-logo.svg" alt="" draggable={false} />
-          <span>{t.footer}</span>
+          <span dir="auto">{t.footer}</span>
         </motion.div>
       </div>
 
