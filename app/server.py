@@ -55,6 +55,8 @@ ALLOWED_POST = frozenset({
     "/api/cloud/upload",
     "/api/cloud/install",
     "/api/cloud/delete",
+    "/api/update/check",
+    "/api/update/install",
     "/api/quit",
 })
 ALLOWED_GET = frozenset({
@@ -435,6 +437,15 @@ class QZRequestHandler(BaseHTTPRequestHandler):
             self.ctx.settings = merge_settings(self.ctx.settings, patch if isinstance(patch, dict) else {})
             save_settings(self.ctx.settings)
             self._json({"ok": True, "settings": self.ctx.settings.to_dict()})
+        elif path == "/api/update/check":
+            from .updater import check_for_update
+            self._json(check_for_update(APP_VERSION))
+        elif path == "/api/update/install":
+            from .updater import download_and_launch_update
+            self._json(download_and_launch_update(
+                str(payload.get("setup_url") or ""),
+                str(payload.get("release_url") or ""),
+            ))
         elif path == "/api/quit":
             self._json({"ok": True})
             if self.ctx.on_quit:

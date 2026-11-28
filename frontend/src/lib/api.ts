@@ -131,5 +131,19 @@ export const api = {
   },
   cloudDelete: (sha256: string, storagePath: string) =>
     post<{ ok: boolean; deleted: string }>("/api/cloud/delete", { sha256, storage_path: storagePath }),
+  checkUpdate: () =>
+    post<{
+      ok: boolean;
+      update_available: boolean;
+      current_version: string;
+      latest_version: string;
+      setup_url: string;
+      release_url: string;
+    }>("/api/update/check", {}),
+  installUpdate: (setup_url: string, release_url: string) =>
+    post<{ ok: boolean; launched?: boolean; message?: string }>("/api/update/install", {
+      setup_url,
+      release_url,
+    }),
   quit: () => post<{ ok: boolean }>("/api/quit", {}),
 };

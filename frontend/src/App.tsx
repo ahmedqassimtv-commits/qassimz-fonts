@@ -58,6 +58,31 @@ export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [scanning, setScanning] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<{
+    latest_version: string;
+    setup_url: string;
+    release_url: string;
+  } | null>(null);
+  const [updatingApp, setUpdatingApp] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .checkUpdate()
+      .then((res) => {
+        if (alive && res.ok && res.update_available) {
+          setUpdateInfo({
+            latest_version: res.latest_version,
+            setup_url: res.setup_url,
+            release_url: res.release_url,
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [syncing, setSyncing] = useState(false);
   const [syncProgress, setSyncProgress] = useState(0);
 
@@ -362,6 +387,53 @@ export default function App() {
               toast("info", t.cloudBody);
             }}
           />
+
+          {updateInfo && (
+            <div
+              className="flex items-center justify-between gap-3 px-4 py-2 text-[13px] font-medium shrink-0"
+              style={{
+                background: "rgba(245, 158, 11, 0.14)",
+                borderBottom: "1px solid rgba(245, 158, 11, 0.35)",
+              }}
+            >
+              <span>
+                {lang === "ar"
+                  ? `تحديث جديد متاح (v${updateInfo.latest_version}) — يمكنك التحديث مباشرة الآن`
+                  : `New update available (v${updateInfo.latest_version}) — update directly now`}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={updatingApp}
+                  onClick={async () => {
+                    setUpdatingApp(true);
+                    try {
+                      await api.installUpdate(updateInfo.setup_url, updateInfo.release_url);
+                    } finally {
+                      setUpdatingApp(false);
+                    }
+                  }}
+                  className="h-7 px-3 rounded-md text-[12.5px] font-semibold cursor-pointer disabled:opacity-60"
+                  style={{ background: "#F59E0B", color: "#0C0C0E" }}
+                >
+                  {updatingApp
+                    ? lang === "ar"
+                      ? "جارٍ التحميل…"
+                      : "Downloading…"
+                    : lang === "ar"
+                      ? "تحديث الآن"
+                      : "Update Now"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUpdateInfo(null)}
+                  className="h-7 px-2 rounded-md text-[12px] opacity-75 hover:opacity-100 cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+          )}
 
           {tab !== "cloud" && (
             <SpecimenControlDock
