@@ -15,6 +15,7 @@ export interface Strings {
   specimenLabel: string;
   specimenPlaceholder: string;
   size: string;
+  fontsWord: string;
   fontsCount: (n: number) => string;
   hiddenSystem: (n: number) => string;
   scanning: string;
@@ -109,7 +110,8 @@ const ar: Strings = {
   specimenLabel: "المعاينة الحية",
   specimenPlaceholder: "اكتب أي جملة عربية أو إنجليزية…",
   size: "الحجم",
-  fontsCount: (n) => `${n.toLocaleString("ar-EG")} خط`,
+  fontsWord: "خط",
+  fontsCount: (n) => `${n.toLocaleString("en-US")} خط`,
   hiddenSystem: (n) => `${n.toLocaleString("ar-EG")} خط نظام مخفي`,
   scanning: "جارٍ الفحص…",
   rescan: "إعادة الفحص",
@@ -203,6 +205,7 @@ const en: Strings = {
   specimenLabel: "Live specimen",
   specimenPlaceholder: "Type any Arabic or English sentence…",
   size: "Size",
+  fontsWord: "fonts",
   fontsCount: (n) => `${n.toLocaleString("en-US")} fonts`,
   hiddenSystem: (n) => `${n.toLocaleString("en-US")} system fonts hidden`,
   scanning: "Scanning…",

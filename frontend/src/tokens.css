@@ -41,11 +41,11 @@
   --btn-primary-bg: #f4f2ec;
   --btn-primary-ink: #0c0c0e;
 
-  --font-ui-stack: "Segoe UI Variable", "Plus Jakarta Sans", "IBM Plex Sans Arabic",
-    "Google Sans", "Google Sans Arabic", system-ui, sans-serif;
+  --font-ui-stack: "Geist Sans", "IBM Plex Sans Arabic", "Segoe UI Variable",
+    system-ui, sans-serif;
   /* Arabic-first stack: a real Arabic face with 400/500/600 weights leads. */
-  --font-ar-stack: "IBM Plex Sans Arabic", "Google Sans Arabic", "Plus Jakarta Sans",
-    "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-ar-stack: "Geist Sans", "IBM Plex Sans Arabic", "Segoe UI Variable",
+    "Segoe UI", system-ui, sans-serif;
   --font-code-stack: "Cascadia Code", "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
 }
 

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QASSIMZ FONTs</title>
+    <script>
+      // Runs before React and before first paint: no white flash on the dark theme.
+      (function () {
+        var q = new URLSearchParams(location.search);
+        var lang = q.get("lang") === "en" ? "en" : "ar";
+        var stored = null;
+        try { stored = localStorage.getItem("qz.theme"); } catch (e) {}
+        var theme = q.get("theme") || stored || "dark";
+        if (theme !== "light" && theme !== "dark") {
+          theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        }
+        var bg = theme === "light" ? "#F7F6F2" : "#111215";
+        var root = document.documentElement;
+        root.setAttribute("data-theme", theme);
+        root.setAttribute("lang", lang);
+        root.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+        root.style.background = bg;
+        root.style.setProperty("--qz-splash-bg", bg);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="splash-root"></div>
+    <script type="module" src="/src/splash/main.tsx"></script>
+  </body>
+</html>

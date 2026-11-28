@@ -51,6 +51,7 @@ ALLOWED_POST = frozenset({
 })
 ALLOWED_GET = frozenset({
     "/api/health",
+    "/api/boot_status",
     "/api/fonts",
     "/api/settings",
 })
@@ -107,9 +108,11 @@ class AppContext:
     scan: ScanResult = field(default_factory=ScanResult)
     lock: threading.RLock = field(default_factory=threading.RLock)
     cache: FontCache | None = None
+    boot_stage: str = "starting"
     _index: dict[str, FontRecord] = field(default_factory=dict)
 
     def refresh(self, *, include_system: bool | None = None) -> ScanResult:
+        self.boot_stage = "scanning"
         with self.lock:
             include = self.settings.show_system_fonts if include_system is None else include_system
             dirs = self.scan_dirs if self.scan_dirs is not None else (
@@ -118,6 +121,7 @@ class AppContext:
             result = scan_fonts(dirs, include_system=include, cache=self.cache)
             self.scan = result
             self._index = {f.sha256: f for f in result.fonts}
+            self.boot_stage = "ready"
             self.logger.info("scan complete: %d fonts, %d failures, %d ms",
                              len(result.fonts), result.failures, result.duration_ms)
             return result
@@ -330,6 +334,13 @@ class QZRequestHandler(BaseHTTPRequestHandler):
                 "uptime_s": int(time.time() - self.ctx.started_at),
                 "platform": sys.platform,
                 "fonts": len(self.ctx.scan.fonts),
+            })
+        elif path == "/api/boot_status":
+            self._json({
+                "ok": True,
+                "stage": self.ctx.boot_stage,
+                "fonts": len(self.ctx.scan.fonts),
+                "version": APP_VERSION,
             })
         elif path == "/api/fonts":
             self._json({"ok": True, **self.ctx.snapshot()})

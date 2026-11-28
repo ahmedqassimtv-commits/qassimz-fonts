@@ -87,6 +87,14 @@ export default function App() {
         setSpecimenAr(s.specimen_ar);
         setSpecimenEn(s.specimen_en);
         setStatus("ready");
+        const bridge = (window as unknown as { pywebview?: { api?: Record<string, unknown> } }).pywebview?.api;
+        void document.fonts.ready.then(() => {
+          try {
+            (bridge?.ui_ready as (() => unknown) | undefined)?.();
+          } catch {
+            /* browser preview: no bridge */
+          }
+        });
         hydrated.current = true;
 
         const wantedPreview = params.get("preview");
@@ -406,25 +414,25 @@ export default function App() {
             />
           )}
 
-          <footer className="relative z-10 flex h-7 shrink-0 items-center gap-2 border-t border-line px-5 text-[10px] text-muted">
-            <span>{t.fontsCount(filtered.length)}</span>
-            {stats && stats.hidden_system > 0 && (
-              <>
-                <span className="opacity-40">·</span>
-                <span>{t.hiddenSystem(stats.hidden_system)}</span>
-              </>
-            )}
-            <span className="opacity-40">·</span>
-            <span className="flex items-center gap-1">
+          <footer className="relative z-10 flex h-7 shrink-0 items-center justify-between gap-2 border-t border-line px-5 text-[12.5px] text-muted">
+            <span className="flex items-center gap-2">
+              <span className="tabular-nums">{filtered.length}</span>
+              <span>{t.fontsWord}</span>
+              <span className="opacity-40">•</span>
               <span>{t.footerScan}</span>
               <span className="tabular-nums" dir="ltr">
                 {stats ? `${stats.duration_ms} ms` : "—"}
               </span>
+              {stats && stats.hidden_system > 0 && (
+                <>
+                  <span className="opacity-40">•</span>
+                  <span>{t.hiddenSystem(stats.hidden_system)}</span>
+                </>
+              )}
             </span>
-            <span className="ms-auto flex items-center gap-2" dir="ltr">
-              <span className="tabular-nums">v{version}</span>
-              <span className="opacity-40">·</span>
-              <span className="tracking-[0.14em]">QASSIMZ</span>
+            <span className="flex items-center gap-1.5" dir="ltr">
+              <span className="tracking-[0.06em]">QASSIMZ FONTs</span>
+              <span className="tabular-nums opacity-70">v{version}</span>
             </span>
           </footer>
 

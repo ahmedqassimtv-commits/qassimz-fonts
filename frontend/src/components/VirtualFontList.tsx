@@ -62,7 +62,7 @@ export function VirtualFontList({
   return (
     <div
       ref={parentRef}
-      className="qz-scroll-fade relative z-10 min-h-0 flex-1 overflow-y-auto px-5 pb-4 pt-3"
+      className="qz-scroll-fade relative z-10 min-h-0 flex-1 overflow-y-auto px-5 pb-12 pt-3"
     >
       <div style={{ height: virtualizer.getTotalSize(), position: "relative", width: "100%" }}>
         {virtualizer.getVirtualItems().map((item) => {
