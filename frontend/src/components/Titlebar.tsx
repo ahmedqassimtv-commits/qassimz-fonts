@@ -55,16 +55,18 @@ export function Titlebar({
           style={{ willChange: "transform, opacity" }}
         />
         <div className="flex items-baseline gap-1.5">
-          <m.span
-            role="img"
-            aria-label="قاسمز"
-            className="qz-wordmark h-[18px] shrink-0 select-none"
-            draggable={false}
-            initial={reduce ? false : { opacity: 0, clipPath: "inset(0 0 0 100%)" }}
-            animate={{ opacity: 1, clipPath: "inset(0 0% 0 0%)" }}
-            transition={{ duration: 0.24, delay: reduce ? 0 : 0.16, ease: EASE }}
-            style={{ willChange: "transform, opacity" }}
-          />
+          {lang === "ar" && (
+            <m.span
+              role="img"
+              aria-label="قاسمز"
+              className="qz-wordmark h-[18px] shrink-0 select-none"
+              draggable={false}
+              initial={reduce ? false : { opacity: 0, clipPath: "inset(0 0 0 100%)" }}
+              animate={{ opacity: 1, clipPath: "inset(0 0% 0 0%)" }}
+              transition={{ duration: 0.24, delay: reduce ? 0 : 0.16, ease: EASE }}
+              style={{ willChange: "transform, opacity" }}
+            />
+          )}
           <m.span
             className="inline-block text-[10.5px] font-medium tracking-[0.16em] text-muted"
             dir="ltr"

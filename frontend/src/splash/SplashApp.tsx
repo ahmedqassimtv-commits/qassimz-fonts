@@ -130,9 +130,8 @@ export default function SplashApp() {
       style={{ flexDirection: lang === "ar" ? "row-reverse" : "row" }}
     >
       <div className="qz-splash__info">
-        <motion.div className="qz-splash__brand" {...enter(0.05)}>
-          <img className="qz-splash__logo" src="./logo.svg" alt="" draggable={false} />
-          <span role="img" aria-label="قاسمز" className="qz-splash__wordmark" />
+        <motion.div className="qz-splash__brand" {...enter(0.05)} aria-hidden={lang !== "ar"}>
+          {lang === "ar" && <span role="img" aria-label="قاسمز" className="qz-splash__wordmark" />}
         </motion.div>
 
         <div className="qz-splash__title-wrap">
@@ -202,56 +201,79 @@ export default function SplashApp() {
         <div className="qz-splash__art-inner">
           <svg className="qz-splash__art-svg" viewBox="0 0 302 372" fill="none" aria-hidden="true">
             <defs>
-              <radialGradient id="qzGlow" cx="62%" cy="46%" r="58%">
-                <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.16" />
+              <radialGradient id="qzGlow" cx="56%" cy="40%" r="64%">
+                <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.15" />
                 <stop offset="100%" stopColor="#F59E0B" stopOpacity="0" />
               </radialGradient>
+              <linearGradient id="qzAa" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#FBBF24" />
+                <stop offset="100%" stopColor="#F59E0B" />
+              </linearGradient>
+              <pattern id="qzGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+                <path d="M24 0H0V24" fill="none" stroke="var(--qz-art-grid)" strokeWidth="0.75" />
+              </pattern>
+              <radialGradient id="qzFade" cx="50%" cy="46%" r="74%">
+                <stop offset="40%" stopColor="#FFFFFF" stopOpacity="1" />
+                <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+              </radialGradient>
+              <mask id="qzGridMask">
+                <rect x="0" y="0" width="302" height="372" fill="url(#qzFade)" />
+              </mask>
             </defs>
 
             <rect x="0" y="0" width="302" height="372" fill="url(#qzGlow)" />
+            <rect x="0" y="0" width="302" height="372" fill="url(#qzGrid)" mask="url(#qzGridMask)" />
 
-            <g stroke="#F59E0B" strokeOpacity="0.12" strokeWidth="0.75">
-              <line x1="18" y1="172" x2="284" y2="172" />
-              <line x1="18" y1="193" x2="284" y2="193" />
-              <line x1="18" y1="250" x2="284" y2="250" />
+            {/* metric guides: ascender, cap height, x-height, descender */}
+            <g stroke="var(--qz-art-guide)" strokeWidth="0.75">
+              <line x1="16" y1="80" x2="286" y2="80" />
+              <line x1="16" y1="114" x2="286" y2="114" />
+              <line x1="16" y1="180" x2="286" y2="180" />
+              <line x1="16" y1="276" x2="286" y2="276" />
             </g>
+            <line x1="16" y1="236" x2="286" y2="236" stroke="#F59E0B" strokeOpacity="0.24" strokeWidth="0.75" />
+            <rect x="16" y="234.5" width="10" height="3" fill="#F59E0B" fillOpacity="0.85" />
 
             <motion.g
-              animate={reduce ? undefined : { y: [0, -6, 0] }}
-              transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+              animate={reduce ? undefined : { y: [0, -5, 0] }}
+              transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
               style={{ willChange: "transform" }}
             >
               <text
                 x="18"
-                y="250"
+                y="236"
                 direction="ltr"
                 unicodeBidi="isolate"
                 fontFamily="'Geist Sans', system-ui, sans-serif"
                 fontWeight={700}
-                fontSize="108"
-                fill="#F59E0B"
-                fillOpacity="0.92"
+                fontSize="116"
+                fill="url(#qzAa)"
+                fillOpacity="0.95"
               >
                 Aa
               </text>
               <text
-                x="178"
-                y="280"
+                x="180"
+                y="266"
                 direction="ltr"
                 unicodeBidi="isolate"
                 fontFamily="'IBM Plex Sans Arabic', system-ui, sans-serif"
                 fontWeight={600}
-                fontSize="96"
+                fontSize="100"
                 fill="#F59E0B"
-                fillOpacity="0.55"
+                fillOpacity="0.5"
               >
                 ق
               </text>
             </motion.g>
 
-            <g stroke="#F59E0B" strokeOpacity="0.18" strokeWidth="0.75">
-              <line x1="18" y1="300" x2="120" y2="300" />
-              <line x1="18" y1="312" x2="84" y2="312" />
+            {/* specimen rule with tick marks */}
+            <g stroke="var(--qz-art-guide)" strokeWidth="0.75">
+              <line x1="16" y1="318" x2="286" y2="318" />
+              <line x1="16" y1="318" x2="16" y2="326" />
+              <line x1="106" y1="318" x2="106" y2="324" />
+              <line x1="196" y1="318" x2="196" y2="326" />
+              <line x1="286" y1="318" x2="286" y2="324" />
             </g>
           </svg>
         </div>

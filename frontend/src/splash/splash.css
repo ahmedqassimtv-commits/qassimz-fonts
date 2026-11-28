@@ -6,6 +6,8 @@
   --qz-splash-muted: #8d8d95;
   --qz-splash-accent: #f59e0b;
   --qz-splash-inner: #0e0f12;
+  --qz-art-grid: rgba(255, 255, 255, 0.035);
+  --qz-art-guide: rgba(245, 158, 11, 0.12);
 }
 
 [data-theme="light"] {
@@ -15,6 +17,8 @@
   --qz-splash-ink: #111215;
   --qz-splash-muted: #6b6b72;
   --qz-splash-inner: #efeee9;
+  --qz-art-grid: rgba(12, 12, 14, 0.045);
+  --qz-art-guide: rgba(180, 110, 10, 0.2);
 }
 
 html,
@@ -84,7 +88,7 @@ body {
 .qz-splash__brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  min-height: 20px;
 }
 
 .qz-splash__logo {
