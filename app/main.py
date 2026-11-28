@@ -280,7 +280,8 @@ def run(args: argparse.Namespace) -> int:
     if args.show_system_fonts:
         settings = merge_settings(settings, {"show_system_fonts": True})
 
-    dist = Path(args.dist).resolve() if args.dist else Path(__file__).resolve().parent.parent / "frontend" / "dist"
+    base_root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
+    dist = Path(args.dist).resolve() if args.dist else base_root / "frontend" / "dist"
     server: QZHTTPServer = create_server(dist, port=args.port, settings=settings,
                                          use_cache=not args.no_cache)
     start_server(server)
