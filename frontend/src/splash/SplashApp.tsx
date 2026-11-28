@@ -130,8 +130,17 @@ export default function SplashApp() {
       style={{ flexDirection: lang === "ar" ? "row-reverse" : "row" }}
     >
       <div className="qz-splash__info">
-        <motion.div className="qz-splash__brand" {...enter(0.05)} aria-hidden={lang !== "ar"}>
-          {lang === "ar" && <span role="img" aria-label="قاسمز" className="qz-splash__wordmark" />}
+        <motion.div className="qz-splash__brand" {...enter(0.05)}>
+          <motion.img
+            className="qz-splash__logo"
+            src="./logo.svg"
+            alt=""
+            draggable={false}
+            initial={reduce ? false : { opacity: 0, scale: 0.85, rotate: -6 }}
+            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+            transition={{ duration: 0.28, ease, delay: reduce ? 0 : 0.05 }}
+            style={{ willChange: "transform, opacity" }}
+          />
         </motion.div>
 
         <div className="qz-splash__title-wrap">
