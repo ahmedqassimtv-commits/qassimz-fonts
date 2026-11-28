@@ -211,10 +211,9 @@ export default function SplashApp() {
             <rect x="0" y="0" width="302" height="372" fill="url(#qzGlow)" />
 
             <g stroke="#F59E0B" strokeOpacity="0.12" strokeWidth="0.75">
-              <line x1="18" y1="96" x2="284" y2="96" />
-              <line x1="18" y1="152" x2="284" y2="152" />
-              <line x1="18" y1="246" x2="284" y2="246" />
-              <line x1="18" y1="96" x2="18" y2="96" />
+              <line x1="18" y1="172" x2="284" y2="172" />
+              <line x1="18" y1="193" x2="284" y2="193" />
+              <line x1="18" y1="250" x2="284" y2="250" />
             </g>
 
             <motion.g
@@ -223,24 +222,26 @@ export default function SplashApp() {
               style={{ willChange: "transform" }}
             >
               <text
-                x="30"
-                y="246"
+                x="18"
+                y="250"
                 direction="ltr"
                 unicodeBidi="isolate"
                 fontFamily="'Geist Sans', system-ui, sans-serif"
                 fontWeight={700}
-                fontSize="118"
+                fontSize="108"
                 fill="#F59E0B"
                 fillOpacity="0.92"
               >
                 Aa
               </text>
               <text
-                x="198"
-                y="266"
+                x="178"
+                y="280"
+                direction="ltr"
+                unicodeBidi="isolate"
                 fontFamily="'IBM Plex Sans Arabic', system-ui, sans-serif"
                 fontWeight={600}
-                fontSize="104"
+                fontSize="96"
                 fill="#F59E0B"
                 fillOpacity="0.55"
               >
