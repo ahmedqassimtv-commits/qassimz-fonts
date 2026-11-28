@@ -390,3 +390,13 @@
   background: var(--line);
   margin: 4px 6px;
 }
+
+
+/* Official QASSIMZ wordmark drawn as a mask so it follows the theme ink colour. */
+.qz-wordmark {
+  display: inline-block;
+  width: calc(18px * 2.6154);
+  background-color: var(--ink);
+  -webkit-mask: url("/qassimz-wordmark.svg") no-repeat center / contain;
+  mask: url("/qassimz-wordmark.svg") no-repeat center / contain;
+}

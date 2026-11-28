@@ -21,9 +21,9 @@ const COPY = {
     line1: "QASSIMZ",
     line2: "FONTs",
     status: {
-      starting: "جارٍ تشغيل المحرّك المحلي…",
-      scanning: "جارٍ فحص الخطوط…",
-      ready: "على وشك الجهوزية…",
+      starting: "جارٍ تجهيز مكتبتك…",
+      scanning: "جارٍ قراءة الخطوط…",
+      ready: "أوشكنا على الانتهاء…",
     } as Record<Stage, string>,
     rights: "© 2026 QASSIMZ. جميع الحقوق محفوظة.",
     version: "الإصدار 0.1.0",
@@ -34,8 +34,8 @@ const COPY = {
     line1: "QASSIMZ",
     line2: "FONTs",
     status: {
-      starting: "Starting local engine…",
-      scanning: "Scanning fonts…",
+      starting: "Preparing your library…",
+      scanning: "Loading typefaces…",
       ready: "Almost ready…",
     } as Record<Stage, string>,
     rights: "© 2026 QASSIMZ. All rights reserved.",
@@ -132,7 +132,7 @@ export default function SplashApp() {
       <div className="qz-splash__info">
         <motion.div className="qz-splash__brand" {...enter(0.05)}>
           <img className="qz-splash__logo" src="./logo.svg" alt="" draggable={false} />
-          <span className="qz-splash__badge">{t.badge}</span>
+          <span role="img" aria-label="قاسمز" className="qz-splash__wordmark" />
         </motion.div>
 
         <div className="qz-splash__title-wrap">
@@ -193,68 +193,65 @@ export default function SplashApp() {
         </motion.div>
 
         <motion.div className="qz-splash__footer" {...enter(0.28)}>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" strokeWidth="1.6" />
-            <path d="M8 15V9h5M8 12h4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
+          <img className="qz-splash__suite" src="./suite-logo.svg" alt="" draggable={false} />
           <span>{t.footer}</span>
         </motion.div>
       </div>
 
       <div className="qz-splash__art">
         <div className="qz-splash__art-inner">
-          <svg className="qz-splash__art-svg" viewBox="0 0 300 372" fill="none" aria-hidden="true">
+          <svg className="qz-splash__art-svg" viewBox="0 0 302 372" fill="none" aria-hidden="true">
             <defs>
-              <linearGradient id="qzFade" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--qz-splash-accent)" stopOpacity="0.9" />
-                <stop offset="100%" stopColor="var(--qz-splash-accent)" stopOpacity="0.06" />
-              </linearGradient>
+              <radialGradient id="qzGlow" cx="62%" cy="46%" r="58%">
+                <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.16" />
+                <stop offset="100%" stopColor="#F59E0B" stopOpacity="0" />
+              </radialGradient>
             </defs>
 
-            <g opacity="0.35" stroke="var(--qz-splash-line)" strokeWidth="1">
-              {Array.from({ length: 7 }).map((_, i) => (
-                <line key={`h${i}`} x1="0" y1={24 + i * 46} x2="300" y2={24 + i * 46} />
-              ))}
-              {Array.from({ length: 5 }).map((_, i) => (
-                <line key={`v${i}`} x1={30 + i * 60} y1="0" x2={30 + i * 60} y2="372" />
-              ))}
+            <rect x="0" y="0" width="302" height="372" fill="url(#qzGlow)" />
+
+            <g stroke="#F59E0B" strokeOpacity="0.12" strokeWidth="0.75">
+              <line x1="18" y1="96" x2="284" y2="96" />
+              <line x1="18" y1="152" x2="284" y2="152" />
+              <line x1="18" y1="246" x2="284" y2="246" />
+              <line x1="18" y1="96" x2="18" y2="96" />
             </g>
 
             <motion.g
-              animate={reduce ? undefined : { y: [0, -7, 0] }}
-              transition={{ duration: 6.5, repeat: Infinity, ease: "easeInOut" }}
+              animate={reduce ? undefined : { y: [0, -6, 0] }}
+              transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
               style={{ willChange: "transform" }}
             >
-              <circle cx="150" cy="168" r="78" stroke="var(--qz-splash-accent)" strokeOpacity="0.5" strokeWidth="1.2" />
-              <circle cx="150" cy="168" r="54" stroke="var(--qz-splash-line)" strokeWidth="1.2" />
-              <path d="M150 40v256" stroke="var(--qz-splash-line)" strokeWidth="1" />
-              <path d="M22 168h256" stroke="var(--qz-splash-line)" strokeWidth="1" />
-              <g stroke="var(--qz-splash-accent)" strokeWidth="12" strokeLinecap="butt">
-                <path d="M96 96h108" strokeOpacity="0.85" />
-                <path d="M96 128h72" strokeOpacity="0.55" />
-                <path d="M96 160h96" strokeOpacity="0.72" />
-                <path d="M96 192h56" strokeOpacity="0.34" />
-                <path d="M96 224h84" strokeOpacity="0.6" />
-              </g>
+              <text
+                x="30"
+                y="246"
+                direction="ltr"
+                unicodeBidi="isolate"
+                fontFamily="'Geist Sans', system-ui, sans-serif"
+                fontWeight={700}
+                fontSize="118"
+                fill="#F59E0B"
+                fillOpacity="0.92"
+              >
+                Aa
+              </text>
+              <text
+                x="198"
+                y="266"
+                fontFamily="'IBM Plex Sans Arabic', system-ui, sans-serif"
+                fontWeight={600}
+                fontSize="104"
+                fill="#F59E0B"
+                fillOpacity="0.55"
+              >
+                ق
+              </text>
             </motion.g>
 
-            <g stroke="var(--qz-splash-line)" strokeWidth="1">
-              <rect x="28" y="300" width="118" height="8" rx="4" />
-              <rect x="28" y="318" width="186" height="8" rx="4" />
-              <rect x="28" y="336" width="74" height="8" rx="4" />
+            <g stroke="#F59E0B" strokeOpacity="0.18" strokeWidth="0.75">
+              <line x1="18" y1="300" x2="120" y2="300" />
+              <line x1="18" y1="312" x2="84" y2="312" />
             </g>
-
-            <motion.rect
-              x="-80"
-              y="0"
-              width="80"
-              height="372"
-              fill="var(--qz-splash-accent)"
-              fillOpacity="0.07"
-              animate={reduce ? undefined : { x: [-80, 300] }}
-              transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
-              style={{ willChange: "transform" }}
-            />
           </svg>
         </div>
       </div>

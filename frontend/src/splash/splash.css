@@ -48,7 +48,8 @@ body {
 
 .qz-splash__info {
   width: 50%;
-  padding: 26px 26px 20px;
+  padding: 32px;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -87,9 +88,26 @@ body {
 }
 
 .qz-splash__logo {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  flex: none;
+}
+
+.qz-splash__wordmark {
+  display: inline-block;
+  height: 20px;
+  width: calc(20px * 2.6154);
+  flex: none;
+  background-color: var(--qz-splash-ink);
+  -webkit-mask: url("/qassimz-wordmark.svg") no-repeat center / contain;
+  mask: url("/qassimz-wordmark.svg") no-repeat center / contain;
+}
+
+.qz-splash__suite {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
   flex: none;
 }
 
@@ -171,7 +189,8 @@ body {
 }
 
 .qz-splash__meta > span {
-  white-space: nowrap;
+  white-space: normal;
+  min-width: 0;
 }
 
 .qz-splash__meta {

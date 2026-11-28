@@ -24,66 +24,6 @@ const tabs: Tab[] = ["cloud", "local", "collections"];
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-/** QASSIMZ FONTs lockup: the Q lands first, then the rest reveals from behind it. */
-function BrandLockup({ lang }: { lang: Lang }) {
-  const reduce = useReducedMotion();
-  const base = { opacity: 1, x: 0, scale: 1, rotate: 0, clipPath: "inset(0 0% 0 0%)" };
-  const hiddenFrom = (from: string) => (reduce ? base : { opacity: 0, clipPath: from });
-
-  if (lang === "ar") {
-    return (
-      <div className="flex items-baseline gap-1.5" dir="rtl">
-        <m.span
-          className="inline-block text-[13px] font-semibold tracking-[0.01em]"
-          initial={hiddenFrom("inset(0 0 0 100%)")}
-          animate={{ ...base, transition: { duration: 0.24, ease: EASE } }}
-          style={{ willChange: "transform, opacity" }}
-        >
-          قاسمز
-        </m.span>
-        <m.span
-          className="inline-block text-[10.5px] font-medium tracking-[0.16em] text-muted"
-          dir="ltr"
-          initial={hiddenFrom("inset(0 0 0 100%)")}
-          animate={{ ...base, transition: { duration: 0.22, delay: 0.16, ease: EASE } }}
-          style={{ willChange: "transform, opacity" }}
-        >
-          FONTs
-        </m.span>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex items-baseline" dir="ltr">
-      <m.span
-        className="inline-block origin-left text-[13px] font-semibold tracking-[0.01em]"
-        initial={reduce ? base : { opacity: 0, scale: 0.85, rotate: -6 }}
-        animate={{ ...base, transition: { duration: 0.26, ease: EASE } }}
-        style={{ willChange: "transform, opacity" }}
-      >
-        Q
-      </m.span>
-      <m.span
-        className="inline-block text-[13px] font-semibold tracking-[0.01em]"
-        initial={hiddenFrom("inset(0 100% 0 0%)")}
-        animate={{ ...base, transition: { duration: 0.24, delay: 0.18, ease: EASE } }}
-        style={{ willChange: "transform, opacity" }}
-      >
-        ASSIMZ
-      </m.span>
-      <m.span
-        className="inline-block text-[10.5px] font-medium tracking-[0.16em] text-muted"
-        initial={hiddenFrom("inset(0 100% 0 0%)")}
-        animate={{ ...base, transition: { duration: 0.22, delay: 0.3, ease: EASE } }}
-        style={{ willChange: "transform, opacity" }}
-      >
-        &nbsp;FONTs
-      </m.span>
-    </div>
-  );
-}
-
 export function Titlebar({
   t,
   theme,
@@ -96,20 +36,46 @@ export function Titlebar({
   onWindowAction,
   onConnect,
 }: TitlebarProps) {
+  const reduce = useReducedMotion();
   const [accountOpen, setAccountOpen] = useState(false);
   const labels: Record<Tab, string> = t.tabs;
 
   return (
     <header className="qz-drag relative z-30 flex h-12 shrink-0 items-center justify-between border-b border-line px-3">
-      {/* wordmark */}
-      <div className="flex items-center gap-2.5 ps-1">
-        <img
+      {/* lockup: Fn icon, official QASSIMZ wordmark, product word */}
+      <div className="flex items-center gap-2 ps-1">
+        <m.img
           src="./logo.svg"
           alt=""
-          className="h-[30px] w-[30px] shrink-0 select-none"
+          className="h-[26px] w-[26px] shrink-0 select-none"
           draggable={false}
+          initial={reduce ? false : { opacity: 0, scale: 0.85, rotate: -6 }}
+          animate={{ opacity: 1, scale: 1, rotate: 0 }}
+          transition={{ duration: 0.26, ease: EASE }}
+          style={{ willChange: "transform, opacity" }}
         />
-        <BrandLockup lang={lang} />
+        <div className="flex items-baseline gap-1.5">
+          <m.span
+            role="img"
+            aria-label="قاسمز"
+            className="qz-wordmark h-[18px] shrink-0 select-none"
+            draggable={false}
+            initial={reduce ? false : { opacity: 0, clipPath: "inset(0 0 0 100%)" }}
+            animate={{ opacity: 1, clipPath: "inset(0 0% 0 0%)" }}
+            transition={{ duration: 0.24, delay: reduce ? 0 : 0.16, ease: EASE }}
+            style={{ willChange: "transform, opacity" }}
+          />
+          <m.span
+            className="inline-block text-[10.5px] font-medium tracking-[0.16em] text-muted"
+            dir="ltr"
+            initial={reduce ? false : { opacity: 0, clipPath: "inset(0 100% 0 0%)" }}
+            animate={{ opacity: 1, clipPath: "inset(0 0% 0 0%)" }}
+            transition={{ duration: 0.22, delay: reduce ? 0 : 0.3, ease: EASE }}
+            style={{ willChange: "transform, opacity" }}
+          >
+            FONTs
+          </m.span>
+        </div>
       </div>
 
       {/* tabs, optically centred */}
