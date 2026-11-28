@@ -42,11 +42,11 @@ export function Titlebar({
 
   return (
     <header className="qz-drag relative z-30 flex h-12 shrink-0 items-center justify-between border-b border-line px-3">
-      {/* lockup: Fn icon, official QASSIMZ wordmark, product word */}
-      <div className="flex items-center gap-2 ps-1">
+      {/* lockup: Fn icon | brand wordmark + sleek product pill */}
+      <div className="flex items-center gap-2.5 ps-1">
         <m.img
           src="./logo.svg"
-          alt=""
+          alt="QASSIMZ FONTs"
           className="h-[26px] w-[26px] shrink-0 select-none"
           draggable={false}
           initial={reduce ? false : { opacity: 0, scale: 0.85, rotate: -6 }}
@@ -54,29 +54,53 @@ export function Titlebar({
           transition={{ duration: 0.26, ease: EASE }}
           style={{ willChange: "transform, opacity" }}
         />
-        <div className="flex items-baseline gap-1.5">
-          {lang === "ar" && (
-            <m.span
-              role="img"
-              aria-label="قاسمز"
-              className="qz-wordmark h-[18px] shrink-0 select-none"
-              draggable={false}
-              initial={reduce ? false : { opacity: 0, clipPath: "inset(0 0 0 100%)" }}
-              animate={{ opacity: 1, clipPath: "inset(0 0% 0 0%)" }}
-              transition={{ duration: 0.24, delay: reduce ? 0 : 0.16, ease: EASE }}
-              style={{ willChange: "transform, opacity" }}
-            />
+
+        <span className="h-4 w-[1px] shrink-0 bg-line" aria-hidden="true" />
+
+        <div className="flex items-center gap-2">
+          {lang === "ar" ? (
+            <>
+              <m.span
+                role="img"
+                aria-label="قاسمز"
+                className="qz-wordmark h-[17px] shrink-0 select-none"
+                draggable={false}
+                initial={reduce ? false : { opacity: 0, clipPath: "inset(0 0 0 100%)" }}
+                animate={{ opacity: 1, clipPath: "inset(0 0% 0 0%)" }}
+                transition={{ duration: 0.24, delay: reduce ? 0 : 0.14, ease: EASE }}
+                style={{ willChange: "transform, opacity" }}
+              />
+              <m.span
+                className="inline-flex h-[20px] items-center rounded-md border border-line px-2 text-[11px] font-semibold tracking-normal text-muted"
+                style={{ background: "var(--surface-2, rgba(255,255,255,0.05))" }}
+                initial={reduce ? false : { opacity: 0, scale: 0.92 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.22, delay: reduce ? 0 : 0.24, ease: EASE }}
+              >
+                الخطوط
+              </m.span>
+            </>
+          ) : (
+            <>
+              <span
+                className="inline-block text-[13px] font-bold tracking-[-0.02em] select-none"
+                style={{ color: "var(--ink)" }}
+                dir="ltr"
+              >
+                QASSIMZ
+              </span>
+              <m.span
+                className="inline-flex h-[20px] items-center rounded-md border border-line px-1.5 text-[10px] font-semibold tracking-[0.08em] text-muted select-none"
+                style={{ background: "var(--surface-2, rgba(255,255,255,0.05))" }}
+                dir="ltr"
+                initial={reduce ? false : { opacity: 0, scale: 0.92 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.22, delay: reduce ? 0 : 0.24, ease: EASE }}
+              >
+                FONTs
+              </m.span>
+            </>
           )}
-          <m.span
-            className="inline-block text-[10.5px] font-medium tracking-[0.16em] text-muted"
-            dir="ltr"
-            initial={reduce ? false : { opacity: 0, clipPath: "inset(0 100% 0 0%)" }}
-            animate={{ opacity: 1, clipPath: "inset(0 0% 0 0%)" }}
-            transition={{ duration: 0.22, delay: reduce ? 0 : 0.3, ease: EASE }}
-            style={{ willChange: "transform, opacity" }}
-          >
-            FONTs
-          </m.span>
         </div>
       </div>
 
