@@ -12,6 +12,7 @@ import { PreviewDrawer } from "./components/PreviewDrawer";
 import { CommandPalette } from "./components/CommandPalette";
 import { Toasts } from "./components/Toasts";
 import { EmptyState } from "./components/EmptyState";
+import { CloudPanel } from "./components/CloudPanel";
 
 const params = new URLSearchParams(window.location.search);
 const paramTheme = params.get("theme");
@@ -29,6 +30,7 @@ const DEFAULT_SETTINGS: Settings = {
   font_dirs: [],
   last_tab: "local",
   cloud_url: "",
+  cloud_anon_key: "",
   window: {},
 };
 
@@ -364,12 +366,7 @@ export default function App() {
               action={{ label: t.retry, onClick: () => window.location.reload() }}
             />
           ) : tab === "cloud" ? (
-            <EmptyState
-              icon={<Cloud size={20} />}
-              title={t.cloudTitle}
-              body={t.cloudBody}
-              action={{ label: t.cloudCta, onClick: () => toast("info", t.cloudBody) }}
-            />
+            <CloudPanel t={t} />
           ) : tab === "collections" ? (
             <EmptyState
               icon={<FolderHeart size={20} />}

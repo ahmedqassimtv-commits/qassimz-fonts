@@ -47,6 +47,10 @@ ALLOWED_POST = frozenset({
     "/api/reveal",
     "/api/settings",
     "/api/sync",
+    "/api/cloud/config",
+    "/api/cloud/sign_in",
+    "/api/cloud/sign_up",
+    "/api/cloud/sign_out",
     "/api/quit",
 })
 ALLOWED_GET = frozenset({
@@ -54,6 +58,7 @@ ALLOWED_GET = frozenset({
     "/api/boot_status",
     "/api/fonts",
     "/api/settings",
+    "/api/cloud",
 })
 _SHA_RE = re.compile(r"^[a-f0-9]{64}$")
 _LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1", "[::1]"}
@@ -109,7 +114,17 @@ class AppContext:
     lock: threading.RLock = field(default_factory=threading.RLock)
     cache: FontCache | None = None
     boot_stage: str = "starting"
+    auth: Any = None
     _index: dict[str, FontRecord] = field(default_factory=dict)
+
+    def auth_store(self):
+        """One shared session store per process (memory-only where DPAPI is absent)."""
+        from .auth_store import AuthStore
+
+        with self.lock:
+            if self.auth is None:
+                self.auth = AuthStore()
+            return self.auth
 
     def refresh(self, *, include_system: bool | None = None) -> ScanResult:
         self.boot_stage = "scanning"
@@ -346,8 +361,18 @@ class QZRequestHandler(BaseHTTPRequestHandler):
             self._json({"ok": True, **self.ctx.snapshot()})
         elif path == "/api/sync":
             self._handle_sync()
+        elif path == "/api/cloud/config":
+            self._handle_cloud_config(payload)
+        elif path == "/api/cloud/sign_in":
+            self._handle_cloud_sign_in(payload, create=False)
+        elif path == "/api/cloud/sign_up":
+            self._handle_cloud_sign_in(payload, create=True)
+        elif path == "/api/cloud/sign_out":
+            self._handle_cloud_sign_out()
         elif path == "/api/settings":
             self._json({"ok": True, "settings": self.ctx.settings.to_dict()})
+        elif path == "/api/cloud":
+            self._handle_cloud_status()
         else:
             self._error(HTTPStatus.NOT_FOUND, "not_found", "Unknown endpoint")
 
@@ -378,6 +403,14 @@ class QZRequestHandler(BaseHTTPRequestHandler):
             self._json({"ok": True})
         elif path == "/api/sync":
             self._handle_sync()
+        elif path == "/api/cloud/config":
+            self._handle_cloud_config(payload)
+        elif path == "/api/cloud/sign_in":
+            self._handle_cloud_sign_in(payload, create=False)
+        elif path == "/api/cloud/sign_up":
+            self._handle_cloud_sign_in(payload, create=True)
+        elif path == "/api/cloud/sign_out":
+            self._handle_cloud_sign_out()
         elif path == "/api/settings":
             patch = payload.get("settings", payload)
             self.ctx.settings = merge_settings(self.ctx.settings, patch if isinstance(patch, dict) else {})
@@ -388,12 +421,90 @@ class QZRequestHandler(BaseHTTPRequestHandler):
             if self.ctx.on_quit:
                 threading.Thread(target=self.ctx.on_quit, daemon=True).start()
 
+    # ---------- cloud account ----------
+    def _cloud_client(self):
+        from .supabase_sync import CloudError, SupabaseAuth
+
+        url = (self.ctx.settings.cloud_url or "").strip()
+        key = (self.ctx.settings.cloud_anon_key or "").strip()
+        if not url or not key:
+            raise CloudError("not_configured", "Add the cloud project URL and anon key first")
+        return SupabaseAuth(url, key, store=self.ctx.auth_store())
+
+    def _handle_cloud_status(self) -> None:
+        from .supabase_sync import CloudError
+
+        configured = bool((self.ctx.settings.cloud_url or "").strip()
+                          and (self.ctx.settings.cloud_anon_key or "").strip())
+        status = {"signed_in": False, "email": "", "user_id": "", "persistent": False,
+                  "expires_at": 0, "saved_at": 0}
+        if configured:
+            try:
+                status = self._cloud_client().status()
+            except CloudError as exc:
+                self._json({"ok": True, "configured": True, "signed_in": False,
+                            "problem": exc.code, "message": exc.message, **status})
+                return
+        self._json({"ok": True, "configured": configured, **status})
+
+    def _handle_cloud_config(self, payload: dict[str, Any]) -> None:
+        from .supabase_sync import CloudError, normalize_url
+
+        raw_url = str(payload.get("url", "")).strip()
+        key = str(payload.get("anon_key", "")).strip()
+        if not raw_url or not key:
+            self._error(HTTPStatus.BAD_REQUEST, "bad_config", "Both the project URL and the anon key are required")
+            return
+        try:
+            url = normalize_url(raw_url)
+        except CloudError as exc:
+            self._error(HTTPStatus.BAD_REQUEST, exc.code, exc.message)
+            return
+        if len(key) < 40:
+            self._error(HTTPStatus.BAD_REQUEST, "bad_config", "That does not look like a Supabase anon key")
+            return
+        self.ctx.settings = merge_settings(self.ctx.settings, {"cloud_url": url, "cloud_anon_key": key})
+        save_settings(self.ctx.settings)
+        self._handle_cloud_status()
+
+    def _handle_cloud_sign_in(self, payload: dict[str, Any], *, create: bool) -> None:
+        from .supabase_sync import CloudError
+
+        email = str(payload.get("email", "")).strip()
+        password = str(payload.get("password", ""))
+        if "@" not in email or len(email) > 254:
+            self._error(HTTPStatus.BAD_REQUEST, "invalid_input", "Enter a valid email address")
+            return
+        if len(password) < 6:
+            self._error(HTTPStatus.BAD_REQUEST, "weak_password", "The password is at least 6 characters")
+            return
+        try:
+            client = self._cloud_client()
+            result = client.sign_up(email, password) if create else client.sign_in(email, password)
+        except CloudError as exc:
+            self._error(HTTPStatus.UNAUTHORIZED if exc.code in {"invalid_credentials", "email_not_confirmed"}
+                        else HTTPStatus.BAD_REQUEST, exc.code, exc.message)
+            return
+        self._json({"ok": True, **result})
+
+    def _handle_cloud_sign_out(self) -> None:
+        from .supabase_sync import CloudError
+
+        try:
+            result = self._cloud_client().sign_out()
+        except CloudError as exc:
+            if exc.code == "not_configured":
+                result = {"signed_in": False, "email": "", "user_id": "", "persistent": False,
+                          "expires_at": 0, "saved_at": 0}
+            else:
+                self._error(HTTPStatus.BAD_REQUEST, exc.code, exc.message)
+                return
+        self._json({"ok": True, **result})
+
     def _handle_sync(self) -> None:
         """One-click upload of local fonts to the signed-in account."""
         try:
-            from .auth_store import AuthStore
-
-            session = AuthStore().load_session()
+            session = self.ctx.auth_store().load_session()
         except Exception:
             session = None
         if not session or not session.get("access_token"):

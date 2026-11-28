@@ -1,4 +1,4 @@
-import type { FontsResponse, InstallResult, Settings } from "./types";
+import type { CloudAuthResult, CloudStatus, FontsResponse, InstallResult, Settings } from "./types";
 
 const SESSION_KEY = "qz.session_token";
 const params = new URLSearchParams(window.location.search);
@@ -87,5 +87,13 @@ export const api = {
   sync: () => post<{ ok: boolean; uploaded: number; pending: number }>("/api/sync", {}),
   saveSettings: (patch: Partial<Settings>) =>
     post<{ ok: boolean; settings: Settings }>("/api/settings", { settings: patch }),
+  cloudStatus: () => request<CloudStatus & { ok: boolean }>("/api/cloud"),
+  cloudConfig: (url: string, anonKey: string) =>
+    post<CloudStatus & { ok: boolean }>("/api/cloud/config", { url, anon_key: anonKey }),
+  cloudSignIn: (email: string, password: string) =>
+    post<CloudAuthResult>("/api/cloud/sign_in", { email, password }),
+  cloudSignUp: (email: string, password: string) =>
+    post<CloudAuthResult>("/api/cloud/sign_up", { email, password }),
+  cloudSignOut: () => post<CloudStatus & { ok: boolean }>("/api/cloud/sign_out", {}),
   quit: () => post<{ ok: boolean }>("/api/quit", {}),
 };

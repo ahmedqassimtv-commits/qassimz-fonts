@@ -68,6 +68,24 @@ export interface Strings {
   toastSaved: string;
   errorLoad: string;
   retry: string;
+  cancel: string;
+  cloudConnectTitle: string;
+  cloudConnectBody: string;
+  cloudUrl: string;
+  cloudAnon: string;
+  cloudSave: string;
+  cloudSettings: string;
+  cloudEmail: string;
+  cloudPassword: string;
+  cloudSignIn: string;
+  cloudSignUp: string;
+  cloudSignedIn: string;
+  cloudSignOut: string;
+  cloudSyncNext: string;
+  cloudWorking: string;
+  cloudConfirmEmail: string;
+  cloudMemoryOnly: string;
+  cloudErrors: Record<string, string>;
   systemFont: string;
   arFont: string;
   enFont: string;
@@ -163,6 +181,37 @@ const ar: Strings = {
   toastSaved: "تم الحفظ",
   errorLoad: "تعذّر تحميل الخطوط",
   retry: "إعادة المحاولة",
+  cancel: "إلغاء",
+  cloudConnectTitle: "اربط حسابك السحابي",
+  cloudConnectBody: "الصق رابط المشروع والمفتاح العام (anon) من لوحة Supabase، مرة واحدة على هذا الجهاز.",
+  cloudUrl: "رابط المشروع",
+  cloudAnon: "المفتاح العام anon",
+  cloudSave: "حفظ",
+  cloudSettings: "إعدادات الاتصال",
+  cloudEmail: "البريد الإلكتروني",
+  cloudPassword: "كلمة المرور",
+  cloudSignIn: "تسجيل الدخول",
+  cloudSignUp: "إنشاء حساب",
+  cloudSignedIn: "تم تسجيل الدخول",
+  cloudSignOut: "تسجيل الخروج",
+  cloudSyncNext: "مزامنة الخطوط بين أجهزتك جاية في الخطوة الجاية.",
+  cloudWorking: "جارٍ الاتصال…",
+  cloudConfirmEmail: "اتعمل الحساب. افتح إيميلك وأكّد العنوان، وبعدها سجّل الدخول.",
+  cloudMemoryOnly: "الجلسة محفوظة في الذاكرة فقط على هذا النظام، وهتتمسح لما تقفل التطبيق.",
+  cloudErrors: {
+    invalid_credentials: "البريد أو كلمة المرور غير صحيحة.",
+    email_not_confirmed: "لازم تأكّد بريدك أول، شوف الإيميل اللي وصلك.",
+    user_exists: "فيه حساب بالبريد ده بالفعل، سجّل الدخول بدل ما تنشئ حساب.",
+    weak_password: "كلمة المرور لازم 6 حروف على الأقل.",
+    rate_limited: "محاولات كتير في وقت قصير، استنى دقيقة وجرّب تاني.",
+    invalid_input: "راجع البريد الإلكتروني.",
+    not_configured: "اربط المشروع الأول من إعدادات الاتصال.",
+    bad_config: "رابط المشروع أو المفتاح غير صحيح.",
+    network: "مش قادر أوصل للسحابة، اتأكد من الإنترنت.",
+    cloud_unavailable: "خدمة السحابة مش متاحة دلوقتي، جرّب بعد شوية.",
+    bad_response: "رد غير متوقع من السحابة.",
+    cloud_error: "حصل خطأ في الاتصال بالسحابة.",
+  },
   systemFont: "نظام",
   arFont: "عربي",
   enFont: "إنجليزي",
@@ -258,6 +307,37 @@ const en: Strings = {
   toastSaved: "Saved",
   errorLoad: "Could not load fonts",
   retry: "Retry",
+  cancel: "Cancel",
+  cloudConnectTitle: "Connect your cloud account",
+  cloudConnectBody: "Paste the project URL and the public anon key from your Supabase dashboard. Once per device.",
+  cloudUrl: "Project URL",
+  cloudAnon: "Anon key",
+  cloudSave: "Save",
+  cloudSettings: "Connection settings",
+  cloudEmail: "Email",
+  cloudPassword: "Password",
+  cloudSignIn: "Sign in",
+  cloudSignUp: "Create account",
+  cloudSignedIn: "Signed in",
+  cloudSignOut: "Sign out",
+  cloudSyncNext: "Font sync between your devices arrives in the next step.",
+  cloudWorking: "Working…",
+  cloudConfirmEmail: "Account created. Open your email, confirm the address, then sign in.",
+  cloudMemoryOnly: "This system keeps the session in memory only; it clears when the app closes.",
+  cloudErrors: {
+    invalid_credentials: "Email or password is wrong.",
+    email_not_confirmed: "Confirm your email first, check your inbox.",
+    user_exists: "An account with that email exists - sign in instead.",
+    weak_password: "The password needs at least 6 characters.",
+    rate_limited: "Too many attempts, wait a minute and try again.",
+    invalid_input: "Check the email address.",
+    not_configured: "Connect the project first in connection settings.",
+    bad_config: "The project URL or key is not valid.",
+    network: "Cannot reach the cloud, check the connection.",
+    cloud_unavailable: "The cloud service is unavailable right now, try again later.",
+    bad_response: "Unexpected answer from the cloud.",
+    cloud_error: "Something went wrong talking to the cloud.",
+  },
   systemFont: "System",
   arFont: "Arabic",
   enFont: "Latin",

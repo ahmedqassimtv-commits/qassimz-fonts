@@ -50,7 +50,25 @@ export interface Settings {
   font_dirs: string[];
   last_tab: Tab;
   cloud_url: string;
+  cloud_anon_key: string;
   window: Record<string, unknown>;
+}
+
+export interface CloudStatus {
+  configured: boolean;
+  signed_in: boolean;
+  email: string;
+  user_id: string;
+  persistent: boolean;
+  expires_at: number;
+  saved_at: number;
+  problem?: string;
+  message?: string;
+}
+
+export interface CloudAuthResult extends Partial<CloudStatus> {
+  ok?: boolean;
+  needs_confirmation?: boolean;
 }
 
 export interface FontsResponse {
